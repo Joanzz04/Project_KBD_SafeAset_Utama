@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuditLogController;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
@@ -20,7 +21,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/profile/upgrade-seller', [AuthController::class, 'upgradeToSeller'])->name('profile.upgrade');
 });
 
-// Rute Audit Log — wajib login DAN berstatus ADMIN aktif
+// Rute khusus ADMIN — wajib login DAN berstatus ADMIN aktif
 Route::middleware(['auth', 'admin'])->group(function () {
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.log');
 });

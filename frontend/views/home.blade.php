@@ -37,6 +37,7 @@
             <a href="#" class="hover:text-white transition">Contact</a>
         @auth
             @if(auth()->user()->isAdmin())
+                <a href="{{ route('admin.dashboard') }}" class="hover:text-white transition">Dashboard Admin</a>
                 <a href="{{ route('audit.log') }}" class="text-white border-b-2 border-[#b58360] pb-1">Audit Log</a>
             @endif
         @endauth
