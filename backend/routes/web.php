@@ -18,7 +18,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile/upgrade-seller', [AuthController::class, 'upgradeToSeller'])->name('profile.upgrade');
+});
 
-    // Rute Audit Log
+// Rute Audit Log — wajib login DAN berstatus ADMIN aktif
+Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.log');
 });
