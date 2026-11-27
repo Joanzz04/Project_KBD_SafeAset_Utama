@@ -31,8 +31,9 @@ INSERT INTO roles (role_name) VALUES
 CREATE TABLE users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(100) UNIQUE NOT NULL,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    phone VARCHAR(50) NOT NULL,
+    email TEXT NOT NULL COMMENT 'Ciphertext email (cast encrypted), bukan plaintext',
+    email_hash VARCHAR(64) NULL UNIQUE COMMENT 'Blind index SHA-256 email untuk login/lookup',
+    phone TEXT NOT NULL COMMENT 'Ciphertext nomor telepon (cast encrypted)',
     password_hash VARCHAR(255) NOT NULL COMMENT 'Hash password menggunakan Argon2id atau bcrypt',
     status ENUM('PENDING_EMAIL', 'ACTIVE', 'SUSPENDED') DEFAULT 'PENDING_EMAIL',
     failed_login_attempts INT DEFAULT 0 COMMENT 'Jumlah percobaan login gagal',
