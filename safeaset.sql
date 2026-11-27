@@ -1,4 +1,3 @@
-```sql
 -- =============================================================================
 -- SKRIP PEMBUATAN DATABASE DAN SKEMA SAFEASET v1.1 (BERSIH)
 -- Digunakan untuk MySQL 8.0+ / MariaDB di Laragon
@@ -216,7 +215,6 @@ CREATE TABLE IF NOT EXISTS `sessions` (
     KEY `sessions_last_activity_index` (`last_activity`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-```
 ALTER TABLE `users` 
 DROP INDEX `email`,
 MODIFY `email` TEXT NOT NULL,
