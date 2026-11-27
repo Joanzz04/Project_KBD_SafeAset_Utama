@@ -35,6 +35,7 @@
             <a href="#why" class="hover:text-white transition">Invest Securely</a>
             <a href="#" class="hover:text-white transition">About Us</a>
             <a href="#" class="hover:text-white transition">Contact</a>
+        <a href="{{ route('audit.log') }}" class="text-white border-b-2 border-[#b58360] pb-1">Audit Log</a>
         </div>
 
         <!-- Menu Kanan (Profil & Logout) -->
