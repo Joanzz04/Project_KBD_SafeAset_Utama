@@ -51,4 +51,16 @@ class User extends Authenticatable
     {
         return $this->roles()->where('role_name', $roleName)->exists();
     }
+
+    /**
+     * Cek apakah user punya role ADMIN yang masih ACTIVE.
+     * Dipakai middleware `admin` dan gating menu di view.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->roles()
+            ->where('roles.role_name', 'ADMIN')
+            ->wherePivot('status', 'ACTIVE')
+            ->exists();
+    }
 }
