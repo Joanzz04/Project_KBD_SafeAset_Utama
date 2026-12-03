@@ -1,13 +1,16 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AgentDashboardController;
 use App\Http\Controllers\AdminAgentController;
-use App\Http\Controllers\AgentDashboardController; // Tambahan
-use App\Http\Controllers\AuthController; // Tambahan
-use Illuminate\Support\Facades\Route; // Tambahan
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
 
 Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
+
+// Alias GET /login: middleware `auth` Laravel mengarahkan tamu ke route bernama 'login'.
+Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -17,7 +20,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile/upgrade-seller', [AuthController::class, 'upgradeToSeller'])->name('profile.upgrade');
 
-    // Rute Ganti Password (Tambahan)
+    // Rute Ganti Password (Logika Agent)
     Route::get('/change-password', [AuthController::class, 'showChangePassword'])->name('password.change.form');
     Route::post('/change-password', [AuthController::class, 'changePassword'])->name('password.change');
 });

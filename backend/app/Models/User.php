@@ -14,11 +14,11 @@ class User extends Authenticatable
     protected $fillable = [
         'username',
         'email',
-        'email_hash', // Tambahan untuk pencarian login email
+        'email_hash',
         'phone',
         'password_hash',
         'status',
-        'must_change_password', // <--- BARU
+        'must_change_password',
         'failed_login_attempts',
         'lockout_until',
     ];
@@ -28,13 +28,12 @@ class User extends Authenticatable
         'email_hash',
     ];
 
-    // Otomatis mengenkripsi email & phone di database, dan mendekripsinya saat dipanggil di web
     protected function casts(): array
     {
         return [
             'email' => 'encrypted',
             'phone' => 'encrypted',
-            'must_change_password' => 'boolean', // <--- BARU
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -49,7 +48,6 @@ class User extends Authenticatable
             ->withPivot('status');
     }
 
-    // ====== METHOD LAMA DIGANTI & DITAMBAH ======
     public function hasRole($roleName): bool
     {
         return $this->roles()
