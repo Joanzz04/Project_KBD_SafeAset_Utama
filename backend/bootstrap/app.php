@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsurePasswordChange;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SanitizeInput;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use App\Http\Middleware\SanitizeInput; // <-- Tambahkan import ini
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +17,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Aktifkan sanitasi otomatis di semua request web
         $middleware->web(append: [
             SanitizeInput::class,
+            EnsurePasswordChange::class,
+        ]);
+
+        // Daftarkan alias middleware untuk cek Role (Agent / Admin)
+        $middleware->alias([
+            'role' => EnsureRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
