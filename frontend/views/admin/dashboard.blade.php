@@ -24,6 +24,7 @@
         <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('admin.dashboard') }}" class="text-white border-b-2 border-[#b58360] pb-1">Dashboard</a>
         <a href="{{ route('admin.seller-applications') }}" class="text-gray-300 hover:text-white transition">Pengajuan Seller</a>
+        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
         <a href="{{ route('audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
         <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
@@ -235,6 +236,9 @@
         <div class="flex flex-wrap gap-3">
             <a href="{{ route('audit.log') }}" class="bg-[#b58360] hover:bg-[#9a6b4c] text-white text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-clipboard-list mr-1"></i> Buka Audit Log
+            </a>
+            <a href="{{ route('admin.properties') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded transition">
+                <i class="fa-solid fa-house-circle-check mr-1"></i> Verifikasi Properti
             </a>
             <a href="{{ route('profile') }}" class="bg-[#e2dacb] hover:bg-[#d4c8b4] text-gray-900 text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-user-circle mr-1"></i> Profil Saya

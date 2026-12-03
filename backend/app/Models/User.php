@@ -63,4 +63,16 @@ class User extends Authenticatable
             ->wherePivot('status', 'ACTIVE')
             ->exists();
     }
+
+    /**
+     * Cek apakah user punya role SELLER yang masih ACTIVE.
+     * Dipakai untuk membatasi pembuatan listing properti.
+     */
+    public function isSeller(): bool
+    {
+        return $this->roles()
+            ->where('roles.role_name', 'SELLER')
+            ->wherePivot('status', 'ACTIVE')
+            ->exists();
+    }
 }

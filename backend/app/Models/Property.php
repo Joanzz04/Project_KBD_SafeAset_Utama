@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Property extends Model
+{
+    protected $table = 'properties';
+
+    protected $fillable = [
+        'seller_id',
+        'title',
+        'price',
+        'city',
+        'district',
+        'full_address_encrypted',
+        'description',
+        'certificate_number_blind_index',
+        'certificate_file_id',
+        'agent_id',
+        'status',
+    ];
+
+    protected $hidden = [
+        'certificate_number_blind_index',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'full_address_encrypted' => 'encrypted',
+            'price'                  => 'decimal:2',
+            'created_at'             => 'datetime',
+            'updated_at'             => 'datetime',
+        ];
+    }
+
+    public function seller()
+    {
+        return $this->belongsTo(User::class, 'seller_id');
+    }
+
+    public function certificate()
+    {
+        return $this->belongsTo(UploadedFile::class, 'certificate_file_id');
+    }
+
+    public function agent()
+    {
+        return $this->belongsTo(User::class, 'agent_id');
+    }
+
+    public function scopeAvailable($query)
+    {
+        return $query->where('status', 'AVAILABLE');
+    }
+
+    public function getFullAddressAttribute(): ?string
+    {
+        return $this->full_address_encrypted;
+    }
+}

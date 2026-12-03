@@ -120,9 +120,14 @@
                             <p class="text-xs text-gray-600 leading-relaxed mb-4">
                                 Akun Anda memiliki akses sebagai Penjual (Seller). Anda dapat mendaftarkan dan menjual properti di SafeAsset.
                             </p>
-                            <a href="#" class="inline-block bg-gold text-white text-xs font-semibold px-4 py-2 rounded transition">
-                                + Upload / Jual Properti Baru
-                            </a>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{{ route('properties.create') }}" class="inline-block bg-gold text-white text-xs font-semibold px-4 py-2 rounded transition">
+                                    + Upload / Jual Properti Baru
+                                </a>
+                                <a href="{{ route('properties.index') }}" class="inline-block bg-white border border-gray-300 text-gray-700 text-xs font-semibold px-4 py-2 rounded transition hover:bg-gray-50">
+                                    Listing Saya
+                                </a>
+                            </div>
                         </div>
                     @elseif(in_array('ADMIN', $roles) || in_array('AGENT', $roles))
                         <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">

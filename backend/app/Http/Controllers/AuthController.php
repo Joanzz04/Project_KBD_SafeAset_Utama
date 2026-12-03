@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Role;
 use App\Models\EmailVerification;
 use App\Models\SellerApplication;
+use App\Models\Property;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,8 +27,12 @@ class AuthController extends Controller
     // 1. Tampilkan Halaman Home
     public function home()
     {
-        // Mengambil properti yang statusnya AVAILABLE (saat ini masih kosong di DB)
-        $properties = DB::table('properties')->where('status', 'AVAILABLE')->get();
+        // Hanya listing terverifikasi yang boleh tampil di beranda.
+        $properties = Property::where('status', 'AVAILABLE')
+            ->with('seller')
+            ->latest()
+            ->get();
+
         return view('home', compact('properties'));
     }
 

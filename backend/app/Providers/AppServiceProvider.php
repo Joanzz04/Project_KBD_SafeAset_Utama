@@ -47,5 +47,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('seller-apply', function (Request $request) {
             return Limit::perDay(3)->by($request->user()?->id ?: $request->ip());
         });
+
+        // Upload listing properti: maksimal 10 per hari per akun.
+        RateLimiter::for('property-create', function (Request $request) {
+            return Limit::perDay(10)->by($request->user()?->id ?: $request->ip());
+        });
     }
 }
