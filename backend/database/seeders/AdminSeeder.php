@@ -59,8 +59,8 @@ class AdminSeeder extends Seeder
         $user->save();
 
         DB::table('user_roles')->updateOrInsert(
-            ['user_id' => $user->id, 'role_id' => $role->id],
-            ['status' => 'ACTIVE']
+            ['user_id' => $user->id],
+            ['role_id' => $role->id, 'status' => 'ACTIVE']
         );
 
         $this->command?->info('Akun ADMIN siap dipakai:');

@@ -140,10 +140,10 @@
                         @foreach($auditLogs as $log)
                         <tr class="border-b border-gray-100 hover:bg-gray-50 align-top">
                             <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
-                            <td class="px-4 py-3 font-medium text-navy-dark">{{ $log->user ? $log->user->username : '#' . $log->actor_id }}</td>
+                            <td class="px-4 py-3 font-medium text-navy-dark">{{ $log->user ? $log->user->username : ($log->actor_id ? '#' . $log->actor_id : 'GUEST') }}</td>
                             <td class="px-4 py-3">{{ $log->actor_role }}</td>
                             <td class="px-4 py-3"><span class="inline-block bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono text-xs">{{ $log->action_name }}</span></td>
-                            <td class="px-4 py-3 text-gray-600">#{{ $log->transaction_id }}</td>
+                            <td class="px-4 py-3 text-gray-600">{{ $log->transaction_id ? '#' . $log->transaction_id : '—' }}</td>
                             <td class="px-4 py-3 text-gray-600 max-w-xs break-words">{{ $log->old_value ?: '-' }}</td>
                             <td class="px-4 py-3 text-gray-600 max-w-xs break-words">{{ $log->new_value ?: '-' }}</td>
                             <td class="px-4 py-3 font-mono text-xs text-gray-500 whitespace-nowrap">{{ $log->ip_address ?: '-' }}</td>

@@ -103,7 +103,7 @@
 
                 <!-- Kolom Kanan: Status Peran & Upgrade ke Penjual (Seller) -->
                 <div class="space-y-4">
-                    <h2 class="text-lg font-bold text-gray-800 border-b pb-2">Upgrade Akun Anda</h2>
+                    <h2 class="text-lg font-bold text-gray-800 border-b pb-2">Status Peran Akun</h2>
 
                     @if(in_array('SELLER', $roles))
                         <div class="bg-green-50 border border-green-200 rounded-lg p-4">
@@ -112,11 +112,21 @@
                                 <span>Akun Penjual (Seller) Aktif</span>
                             </div>
                             <p class="text-xs text-gray-600 leading-relaxed mb-4">
-                                Anda telah memiliki hak akses sebagai Pembeli sekaligus Penjual. Anda kini dapat mendaftarkan dan menjual properti di SafeAsset.
+                                Akun Anda memiliki akses sebagai Penjual (Seller). Anda dapat mendaftarkan dan menjual properti di SafeAsset.
                             </p>
                             <a href="#" class="inline-block bg-gold text-white text-xs font-semibold px-4 py-2 rounded transition">
                                 + Upload / Jual Properti Baru
                             </a>
+                        </div>
+                    @elseif(in_array('ADMIN', $roles) || in_array('AGENT', $roles))
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <div class="flex items-center space-x-2 text-blue-800 font-bold text-sm mb-1">
+                                <i class="fa-solid fa-user-shield"></i>
+                                <span>Akun {{ in_array('ADMIN', $roles) ? 'ADMIN' : 'AGENT' }}</span>
+                            </div>
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                Role internal tidak perlu dan tidak dapat di-upgrade menjadi Seller dari halaman ini.
+                            </p>
                         </div>
                     @else
                         <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">

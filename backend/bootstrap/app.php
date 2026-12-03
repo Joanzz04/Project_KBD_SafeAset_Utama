@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\SanitizeInput; // <-- Tambahkan import ini
+use App\Http\Middleware\SecurityHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Aktifkan sanitasi otomatis di semua request web
         $middleware->web(append: [
             SanitizeInput::class,
+            SecurityHeaders::class,
         ]);
 
         // Alias middleware pembatas role: pakai ->middleware('admin') di route

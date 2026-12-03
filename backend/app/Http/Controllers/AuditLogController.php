@@ -10,15 +10,8 @@ class AuditLogController extends Controller
 {
     public function index(Request $request)
     {
-        // 1. Pemeriksaan hak akses ADMIN aktif
-        $user = $request->user();
-
-        $isAdmin = $user->roles()
-            ->where('roles.role_name', 'ADMIN')
-            ->wherePivot('status', 'ACTIVE')
-            ->exists();
-
-        abort_unless($isAdmin, 403, 'Akses ditolak.');
+        // 1. Pemeriksaan hak akses ADMIN aktif (route juga sudah digate middleware admin)
+        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
 
         // 2. Validasi input filter
         $filters = $request->validate([

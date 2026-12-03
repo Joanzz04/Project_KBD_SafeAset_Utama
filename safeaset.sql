@@ -41,7 +41,7 @@ CREATE TABLE users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- Tabel Relasi Multi-Role Pengguna
+-- Tabel Relasi User-Role (satu user hanya boleh punya satu role)
 CREATE TABLE user_roles (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE user_roles (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT,
-    UNIQUE (user_id, role_id)
+    UNIQUE KEY uq_user_roles_user (user_id)
 ) ENGINE=InnoDB;
 
 -- Tabel Verifikasi Email
@@ -61,6 +61,8 @@ CREATE TABLE email_verifications (
     expires_at DATETIME NOT NULL COMMENT 'Waktu kedaluwarsa token (30 menit)',
     is_used BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_email_verifications_token (token_hash),
+    KEY idx_email_verifications_expires (expires_at),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -190,17 +192,30 @@ CREATE TABLE escrow_ledger (
 -- Tabel Log Audit Akses & Transaksi
 CREATE TABLE transaction_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    transaction_id BIGINT NOT NULL,
-    actor_id BIGINT NOT NULL,
+    transaction_id BIGINT NULL COMMENT 'NULL untuk aksi non-transaksi: login, register, logout, ubah profil',
+    actor_id BIGINT NULL COMMENT 'NULL untuk aksi tanpa aktor terautentikasi (mis. login gagal username tidak dikenal)',
     actor_role VARCHAR(50) NOT NULL COMMENT 'Peran yang dipakai saat aksi dilakukan',
     action_name VARCHAR(100) NOT NULL COMMENT 'Nama operasi, contoh: APPROVE_RELEASE',
     old_value TEXT NULL,
     new_value TEXT NULL,
     ip_address VARCHAR(45) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE,
-    FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT
+    CONSTRAINT fk_transaction_logs_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_transaction_logs_actor FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE RESTRICT,
+    INDEX idx_tl_created_at (created_at),
+    INDEX idx_tl_actor_created (actor_id, created_at),
+    INDEX idx_tl_action_name (action_name)
 ) ENGINE=InnoDB;
+
+-- Audit log bersifat append-only: UPDATE dan DELETE ditolak di level database.
+DROP TRIGGER IF EXISTS trg_transaction_logs_no_update;
+DROP TRIGGER IF EXISTS trg_transaction_logs_no_delete;
+CREATE TRIGGER trg_transaction_logs_no_update
+    BEFORE UPDATE ON transaction_logs FOR EACH ROW
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'transaction_logs append-only: UPDATE ditolak';
+CREATE TRIGGER trg_transaction_logs_no_delete
+    BEFORE DELETE ON transaction_logs FOR EACH ROW
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'transaction_logs append-only: DELETE ditolak';
 
 -- Tabel Log Audit Akses & Transaksi
 CREATE TABLE IF NOT EXISTS `sessions` (
@@ -215,7 +230,16 @@ CREATE TABLE IF NOT EXISTS `sessions` (
     KEY `sessions_last_activity_index` (`last_activity`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE `users` 
+-- Tabel cache Laravel (CACHE_STORE=database). Tanpa ini, cache/rate limiter error.
+CREATE TABLE IF NOT EXISTS `cache` (
+    `key` varchar(255) NOT NULL,
+    `value` mediumtext NOT NULL,
+    `expiration` bigint NOT NULL,
+    PRIMARY KEY (`key`),
+    KEY `cache_expiration_index` (`expiration`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `users`
 DROP INDEX `email`,
 MODIFY `email` TEXT NOT NULL,
 MODIFY `phone` TEXT NOT NULL,

@@ -11,8 +11,10 @@ Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 
 // Alias GET /login: middleware `auth` Laravel mengarahkan tamu ke route bernama 'login'.
 Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
-Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.submit');
+Route::get('/email/verify/{token}', [AuthController::class, 'verifyEmail'])->name('email.verify');
+Route::post('/email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:verify-resend')->name('email.resend');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Rute Halaman Profil & Upgrade Role (Wajib Login)
