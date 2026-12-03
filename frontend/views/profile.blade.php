@@ -127,12 +127,25 @@
                             <p class="text-xs text-gray-600 leading-relaxed mb-4">
                                 Saat ini Anda terdaftar sebagai <b>Pembeli (Buyer)</b>. Aktifkan fitur <b>Penjual (Seller)</b> pada akun Anda untuk mulai mengunggah listing properti.
                             </p>
-                            <form action="{{ route('profile.upgrade') }}" method="POST">
-                                @csrf
-                                <button type="submit" class="w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
-                                    Upgrade Role Menjadi Penjual (Seller)
-                                </button>
-                            </form>
+                            @if($application?->status === 'PENDING')
+    <p class="text-xs text-amber-800 bg-amber-100 rounded p-2.5 mb-3">
+        <i class="fa-solid fa-hourglass-half mr-1"></i> Pengajuan Anda sedang diperiksa admin (1-2 hari kerja).
+    </p>
+    <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
+        Lihat Status Pengajuan
+    </a>
+@elseif($application?->status === 'REJECTED')
+    <p class="text-xs text-red-700 bg-red-50 border border-red-200 rounded p-2.5 mb-3">
+        <b>Pengajuan sebelumnya ditolak.</b> Alasan: {{ $application->rejection_reason }}
+    </p>
+    <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
+        Ajukan Ulang
+    </a>
+@else
+    <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
+        Daftar Jadi Penjual (Seller)
+    </a>
+@endif
                         </div>
                     @endif
                 </div>

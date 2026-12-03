@@ -73,4 +73,8 @@ class User extends Authenticatable
     {
         return $this->hasRole('ADMIN');
     }
+    public function latestSellerApplication()
+{
+    return $this->hasOne(SellerApplication::class, 'user_id')->latestOfMany();
+}
 }

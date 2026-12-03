@@ -167,9 +167,11 @@ class AuthController extends Controller
     public function profile()
     {
         $user = Auth::user();
-        $roles = $user->roles()->pluck('role_name')->toArray();
-
-        return view('profile', compact('user', 'roles'));
+        // Hanya role yang berstatus ACTIVE
+        $roles = $user->roles()->wherePivot('status', 'ACTIVE')->pluck('role_name')->toArray();
+        $application = $user->latestSellerApplication;
+        
+        return view('profile', compact('user', 'roles', 'application'));
     }
 
     // 7. Proses Upgrade Role dari Buyer menjadi Seller
@@ -178,9 +180,11 @@ class AuthController extends Controller
         $user = Auth::user();
 
         if ($user->hasRole('SELLER')) {
-            return back()->with('success', 'Anda sudah memiliki akses sebagai Penjual (Seller).');
+            return back()->with(
+                'success',
+                'Anda sudah memiliki akses sebagai Penjual (Seller).'
+            );
         }
-
         $roleSeller = Role::where('role_name', 'SELLER')->first();
         if ($roleSeller) {
             DB::table('user_roles')->insert([
