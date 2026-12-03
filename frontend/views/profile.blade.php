@@ -54,6 +54,12 @@
         </script>
     @endif
 
+    @if($errors->any())
+        <div class="bg-red-600 text-white text-center py-2.5 text-sm font-medium">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
     <!-- KONTEN UTAMA PROFIL -->
     <main class="max-w-4xl w-full mx-auto px-6 py-12 my-auto">
         <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
@@ -128,19 +134,52 @@
                                 Role internal tidak perlu dan tidak dapat di-upgrade menjadi Seller dari halaman ini.
                             </p>
                         </div>
+                    @elseif($sellerApplication && $sellerApplication->status === 'PENDING')
+                        <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                            <div class="flex items-center space-x-2 text-amber-800 font-bold text-sm mb-1">
+                                <i class="fa-solid fa-hourglass-half"></i>
+                                <span>Pengajuan Seller Sedang Ditinjau</span>
+                            </div>
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                Pengajuan Anda dikirim pada
+                                <b>{{ $sellerApplication->created_at?->locale('id')->translatedFormat('d F Y H:i') }} WIB</b>.
+                                Admin akan memeriksa dan memberi keputusan. Role Anda tetap
+                                <b>Pembeli (Buyer)</b> sampai pengajuan disetujui.
+                            </p>
+                        </div>
                     @else
                         <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
                             <div class="flex items-center space-x-2 text-amber-800 font-bold text-sm mb-1">
                                 <i class="fa-solid fa-store"></i>
                                 <span>Ingin Menjual Properti?</span>
                             </div>
-                            <p class="text-xs text-gray-600 leading-relaxed mb-4">
-                                Saat ini Anda terdaftar sebagai <b>Pembeli (Buyer)</b>. Aktifkan fitur <b>Penjual (Seller)</b> pada akun Anda untuk mulai mengunggah listing properti.
+                            <p class="text-xs text-gray-600 leading-relaxed mb-3">
+                                Saat ini Anda terdaftar sebagai <b>Pembeli (Buyer)</b>. Ajukan
+                                diri sebagai <b>Penjual (Seller)</b>; admin akan meninjau
+                                pengajuan sebelum role diubah.
                             </p>
-                            <form action="{{ route('profile.upgrade') }}" method="POST">
+
+                            @if($sellerApplication && $sellerApplication->status === 'REJECTED')
+                                <div class="bg-red-50 border border-red-200 rounded p-2.5 mb-3">
+                                    <p class="text-xs font-semibold text-red-700">Pengajuan sebelumnya ditolak.</p>
+                                    @if($sellerApplication->review_note)
+                                        <p class="text-xs text-red-600 mt-1">
+                                            Alasan: {{ $sellerApplication->review_note }}
+                                        </p>
+                                    @endif
+                                </div>
+                            @endif
+
+                            <form action="{{ route('profile.seller-application') }}" method="POST">
                                 @csrf
+                                <label for="note" class="block text-xs font-semibold text-gray-600 mb-1">
+                                    Catatan untuk admin (opsional)
+                                </label>
+                                <textarea id="note" name="note" rows="2" maxlength="500"
+                                          class="w-full border border-gray-300 rounded px-3 py-2 text-xs mb-3 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                          placeholder="Contoh: Saya ingin menjual rumah di Cilacap.">{{ old('note') }}</textarea>
                                 <button type="submit" class="w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
-                                    Upgrade Role Menjadi Penjual (Seller)
+                                    Ajukan Menjadi Penjual (Seller)
                                 </button>
                             </form>
                         </div>

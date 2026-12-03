@@ -42,5 +42,10 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perHour(3)->by($request->ip() . '|' . $email);
         });
+
+        // Pengajuan seller: maksimal 3 per hari per akun.
+        RateLimiter::for('seller-apply', function (Request $request) {
+            return Limit::perDay(3)->by($request->user()?->id ?: $request->ip());
+        });
     }
 }

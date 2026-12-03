@@ -45,7 +45,7 @@
             <p class="text-gray-500 text-sm">Riwayat aksi dan transaksi pengguna sistem (tabel <code class="bg-gray-200 px-1 rounded">transaction_logs</code>).</p>
         </div>
         <div class="text-sm text-gray-500 mt-2 sm:mt-0">
-            <i class="fa-solid fa-clock mr-1"></i> {{ now()->format('Y-m-d H:i:s') }}
+            <i class="fa-solid fa-clock mr-1"></i> {{ now()->locale('id')->translatedFormat('d F Y H:i:s') }} WIB
         </div>
     </div>
 
@@ -139,7 +139,7 @@
                     <tbody>
                         @foreach($auditLogs as $log)
                         <tr class="border-b border-gray-100 hover:bg-gray-50 align-top">
-                            <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
+                            <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $log->created_at?->locale('id')->translatedFormat('d F Y H:i:s') }} WIB</td>
                             <td class="px-4 py-3 font-medium text-navy-dark">{{ $log->user ? $log->user->username : ($log->actor_id ? '#' . $log->actor_id : 'GUEST') }}</td>
                             <td class="px-4 py-3">{{ $log->actor_role }}</td>
                             <td class="px-4 py-3"><span class="inline-block bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono text-xs">{{ $log->action_name }}</span></td>

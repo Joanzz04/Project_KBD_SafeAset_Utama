@@ -23,6 +23,7 @@
     <div class="flex items-center space-x-6 text-sm">
         <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('admin.dashboard') }}" class="text-white border-b-2 border-[#b58360] pb-1">Dashboard</a>
+        <a href="{{ route('admin.seller-applications') }}" class="text-gray-300 hover:text-white transition">Pengajuan Seller</a>
         <a href="{{ route('audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
         <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
@@ -44,7 +45,7 @@
             </p>
         </div>
         <div class="text-sm text-gray-500 mt-2 sm:mt-0">
-            <i class="fa-solid fa-clock mr-1"></i> {{ now()->format('Y-m-d H:i:s') }}
+            <i class="fa-solid fa-clock mr-1"></i> {{ now()->locale('id')->translatedFormat('d F Y H:i:s') }} WIB
         </div>
     </div>
 
@@ -212,7 +213,7 @@
                         <tbody>
                             @foreach($recentLogs as $log)
                             <tr class="border-b border-gray-100 hover:bg-gray-50">
-                                <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
+                                <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $log->created_at?->locale('id')->translatedFormat('d F Y H:i:s') }} WIB</td>
                                 <td class="px-4 py-3 font-medium text-navy-dark">{{ $log->user ? $log->user->username : '#' . $log->actor_id }}</td>
                                 <td class="px-4 py-3 text-gray-600">{{ $log->actor_role }}</td>
                                 <td class="px-4 py-3">

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\EmailVerification;
+use App\Models\SellerApplication;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -360,58 +361,10 @@ class AuthController extends Controller
         /** @var \App\Models\User $user */
         $user = Auth::user();
         $roles = $user->roles()->pluck('role_name')->toArray();
-        return view('profile', compact('user', 'roles'));
-    }
+        $sellerApplication = SellerApplication::where('user_id', $user->id)
+            ->latest('id')
+            ->first();
 
-    // 7. Proses Upgrade Role dari Buyer menjadi Seller
-    public function upgradeToSeller()
-    {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-
-        $current = $user->roles()->first();
-
-        if ($current && $current->pivot->status === 'ACTIVE') {
-            if ($current->role_name === 'SELLER') {
-                return back()->with('success', 'Anda sudah memiliki akses sebagai Penjual (Seller).');
-            }
-
-            if (in_array($current->role_name, ['ADMIN', 'AGENT'], true)) {
-                return back()->withErrors([
-                    'seller' => 'Role ' . $current->role_name . ' tidak dapat diubah menjadi SELLER dari halaman ini.',
-                ]);
-            }
-        }
-
-        $roleSeller = Role::where('role_name', 'SELLER')->first();
-
-        if (! $roleSeller) {
-            Log::error('Role SELLER tidak ditemukan saat upgrade', [
-                'user_id' => $user->id,
-            ]);
-
-            return back()->withErrors([
-                'seller' => 'Layanan penjual sedang tidak tersedia. Hubungi admin.',
-            ]);
-        }
-
-        $oldRoles = $user->roles()->pluck('role_name')->toArray();
-
-        // Satu user satu role: baris yang ada diganti ke SELLER, bukan
-        // ditambah. updateOrInsert memakai user_id sebagai kunci.
-        DB::table('user_roles')->updateOrInsert(
-            ['user_id' => $user->id],
-            ['role_id' => $roleSeller->id, 'status' => 'ACTIVE']
-        );
-
-        $newRoles = $user->roles()->pluck('role_name')->toArray();
-
-        $this->audit->log('ROLE_UPGRADE_SELLER', null, $user->id, null, [
-            'roles' => $oldRoles,
-        ], [
-            'roles' => array_values(array_unique(array_merge($newRoles, ['SELLER']))),
-        ], request()->ip());
-
-        return back()->with('success', 'Selamat! Akun Anda berhasil di-upgrade menjadi Penjual (Seller).');
+        return view('profile', compact('user', 'roles', 'sellerApplication'));
     }
 }

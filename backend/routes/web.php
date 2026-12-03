@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\SellerApplicationController;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
 
@@ -17,14 +18,19 @@ Route::get('/email/verify/{token}', [AuthController::class, 'verifyEmail'])->nam
 Route::post('/email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:verify-resend')->name('email.resend');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Rute Halaman Profil & Upgrade Role (Wajib Login)
+// Rute Halaman Profil & Pengajuan Seller (Wajib Login)
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
-    Route::post('/profile/upgrade-seller', [AuthController::class, 'upgradeToSeller'])->name('profile.upgrade');
+    Route::post('/profile/seller-application', [SellerApplicationController::class, 'store'])
+        ->middleware('throttle:seller-apply')
+        ->name('profile.seller-application');
 });
 
 // Rute khusus ADMIN — wajib login DAN berstatus ADMIN aktif
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+    Route::get('/admin/seller-applications', [SellerApplicationController::class, 'index'])->name('admin.seller-applications');
+    Route::post('/admin/seller-applications/{application}/approve', [SellerApplicationController::class, 'approve'])->name('admin.seller-applications.approve');
+    Route::post('/admin/seller-applications/{application}/reject', [SellerApplicationController::class, 'reject'])->name('admin.seller-applications.reject');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.log');
 });

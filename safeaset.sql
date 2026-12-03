@@ -53,6 +53,27 @@ CREATE TABLE user_roles (
     UNIQUE KEY uq_user_roles_user (user_id)
 ) ENGINE=InnoDB;
 
+-- Tabel Pengajuan Menjadi Seller
+CREATE TABLE seller_applications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    status ENUM('PENDING', 'APPROVED', 'REJECTED') DEFAULT 'PENDING',
+    note TEXT NULL COMMENT 'Alasan/catatan dari pemohon',
+    review_note TEXT NULL COMMENT 'Alasan keputusan admin',
+    reviewed_by BIGINT NULL,
+    reviewed_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    pending_user_id BIGINT GENERATED ALWAYS AS (
+        CASE WHEN status = 'PENDING' THEN user_id ELSE NULL END
+    ) STORED,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+    UNIQUE KEY uq_seller_app_pending (pending_user_id),
+    KEY idx_seller_app_user (user_id),
+    KEY idx_seller_app_status_created (status, created_at)
+) ENGINE=InnoDB;
+
 -- Tabel Verifikasi Email
 CREATE TABLE email_verifications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
