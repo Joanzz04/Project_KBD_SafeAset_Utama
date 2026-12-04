@@ -82,10 +82,10 @@
     <!-- TAB FILTER STATUS -->
     @php
         $tabs = [
+            'ALL'      => 'Semua',
             'PENDING'  => 'Menunggu Review',
             'APPROVED' => 'Disetujui',
             'REJECTED' => 'Ditolak',
-            'ALL'      => 'Semua',
         ];
     @endphp
     <div class="flex flex-wrap gap-2 mb-6">
