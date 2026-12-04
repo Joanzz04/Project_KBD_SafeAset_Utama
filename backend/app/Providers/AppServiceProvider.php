@@ -14,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Mengarahkan Laravel untuk membaca file tampilan dari folder frontend/views
-        View::addLocation(base_path('../frontend/views'));
+        // Prioritaskan file tampilan dari folder frontend/views di atas resources/views
+        View::prependLocation(base_path('../frontend/views'));
     }
 }

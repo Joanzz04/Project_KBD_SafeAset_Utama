@@ -57,7 +57,6 @@
             <!-- 1. FORM LOGIN PENGGUNA (BUYER / SELLER) -->
             <form id="form-login" method="POST" action="{{ route('login.submit') }}" class="space-y-4">
                 @csrf
-                <input type="hidden" name="login_type" value="user">
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Email atau Username</label>
@@ -96,7 +95,7 @@
                 <!-- Input Nomor Telepon / WhatsApp dengan Validasi Angka Real-time -->
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Nomor Telepon / WhatsApp</label>
-                    <input type="text" id="reg-phone" name="phone" value="{{ old('phone') }}" oninput="validatePhoneInput(this)" required class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-[#9a6b4c]" placeholder="08123456789">
+                    <input type="text" id="reg-phone" name="phone" value="{{ old('phone') }}" oninput="validateRegisterForm()" required class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-[#9a6b4c]" placeholder="08123456789">
                     
                     <!-- Pesan Peringatan Merah (Muncul otomatis jika ada huruf/simbol) -->
                     <p id="phone-error" class="text-[11px] text-red-600 font-medium mt-1 hidden">
@@ -247,31 +246,6 @@
 
                 <button type="submit" id="btn-register" class="w-full bg-gold text-white font-semibold py-2.5 rounded text-sm transition mt-2">
                     Daftar Sebagai Pembeli
-                </button>
-            </form>
-
-            <!-- 3. FORM LOGIN KHUSUS AGENT (TANPA OPSI DAFTAR) -->
-            <form id="form-agent" method="POST" action="{{ route('login.submit') }}" class="space-y-4 hidden">
-                @csrf
-                <input type="hidden" name="login_type" value="agent">
-
-                <div class="bg-blue-50 border border-blue-200 text-blue-800 p-3 rounded text-xs">
-                    <i class="fa-solid fa-circle-info mr-1"></i>
-                    <b>Portal Khusus Agent:</b> Akun Agent ditunjuk dan dibuat langsung oleh Administrator SafeAsset. Tidak tersedia pendaftaran mandiri untuk Agent.
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">ID / Email Agent Resmi</label>
-                    <input type="text" name="login" required class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-blue-600" placeholder="Masukkan email / username Agent">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Kata Sandi Agent</label>
-                    <input type="password" name="password" required class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-blue-600" placeholder="••••••••">
-                </div>
-
-                <button type="submit" class="w-full bg-navy-dark hover:bg-slate-800 text-white font-semibold py-2.5 rounded text-sm transition">
-                    Masuk sebagai Agent
                 </button>
             </form>
 

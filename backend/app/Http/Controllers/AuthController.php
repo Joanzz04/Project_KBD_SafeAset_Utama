@@ -170,8 +170,10 @@ class AuthController extends Controller
         // Hanya role yang berstatus ACTIVE
         $roles = $user->roles()->wherePivot('status', 'ACTIVE')->pluck('role_name')->toArray();
         $application = $user->latestSellerApplication;
-        
-        return view('profile', compact('user', 'roles', 'application'));
+        $sellerRevoked = ! in_array('SELLER', $roles)
+            && $user->roles()->where('role_name', 'SELLER')->wherePivot('status', 'REVOKED')->exists();
+
+        return view('profile', compact('user', 'roles', 'application', 'sellerRevoked'));
     }
 
     // 7. Proses Upgrade Role dari Buyer menjadi Seller
