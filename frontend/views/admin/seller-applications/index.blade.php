@@ -18,16 +18,16 @@
 
 <!-- NAVBAR -->
 <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ route('home') }}" class="flex items-center space-x-3">
+    <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3">
         <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
         <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
     </a>
     <div class="flex items-center space-x-6 text-sm">
-        <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
         <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
         <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
+        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
         <a href="{{ route('admin.seller-applications.index') }}" class="text-white border-b-2 border-[#b58360] pb-1">Verifikasi Seller</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
         <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>

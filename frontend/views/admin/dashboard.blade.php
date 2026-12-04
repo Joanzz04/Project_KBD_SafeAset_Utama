@@ -16,12 +16,11 @@
 
 <!-- NAVBAR -->
 <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ route('home') }}" class="flex items-center space-x-3">
+    <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3">
         <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
         <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
     </a>
     <div class="flex items-center space-x-6 text-sm">
-        <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('admin.dashboard') }}" class="text-white border-b-2 border-[#b58360] pb-1">Dashboard</a>
         <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
         <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
@@ -253,9 +252,6 @@
             </a>
             <a href="{{ route('profile') }}" class="bg-[#e2dacb] hover:bg-[#d4c8b4] text-gray-900 text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-user-circle mr-1"></i> Profil Saya
-            </a>
-            <a href="{{ route('home') }}" class="border border-gray-300 hover:bg-gray-100 text-gray-700 text-sm font-semibold px-4 py-2 rounded transition">
-                <i class="fa-solid fa-house mr-1"></i> Beranda
             </a>
         </div>
     </div>

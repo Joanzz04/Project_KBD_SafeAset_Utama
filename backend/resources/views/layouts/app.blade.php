@@ -19,7 +19,7 @@
 
     <!-- NAVBAR UNIVERSAL -->
     <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-        <a href="{{ route('home') }}" class="flex items-center space-x-3">
+        <a href="{{ auth()->check() && auth()->user()->isAdmin() ? route('admin.dashboard') : route('home') }}" class="flex items-center space-x-3">
             <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-12 w-auto object-contain">
             <div>
                 <span class="text-xl font-bold tracking-wider text-white">Safe<span class="font-light text-gray-300">Asset</span></span>
@@ -29,14 +29,17 @@
 
         <div class="flex items-center space-x-6 text-sm font-medium">
             @auth
-                <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
+                @unless(auth()->user()->isAdmin())
+                    <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
+                @endunless
 
                 <!-- Menu Khusus Admin -->
                 @if(auth()->user()->isAdmin())
-                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard Admin</a>
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard</a>
                     <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Daftar Akun</a>
                     <a href="{{ route('admin.audit.log') }}" class="{{ request()->routeIs('admin.audit.log') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Audit Log</a>
                     <a href="{{ route('admin.agents.index') }}" class="{{ request()->routeIs('admin.agents.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Kelola Agent</a>
+                    <a href="{{ route('admin.properties') }}" class="{{ request()->routeIs('admin.properties*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Verifikasi Properti</a>
                     <a href="{{ route('admin.seller-applications.index') }}" class="{{ request()->routeIs('admin.seller-applications.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Verifikasi Seller</a>
                     <span class="text-xs bg-[#9a6b4c] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
                 <!-- Menu Khusus Agent -->

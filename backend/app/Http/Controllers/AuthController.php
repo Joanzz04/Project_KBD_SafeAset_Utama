@@ -24,8 +24,12 @@ class AuthController extends Controller
     }
 
     // 1. Tampilkan Halaman Home
-    public function home()
+    public function home(Request $request)
     {
+        if ($request->user()?->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
         // Hanya listing terverifikasi yang boleh tampil di beranda.
         // Guard hasTable: home tetap render saat skema belum termigrasi
         // (mis. environment testing dengan DB kosong).

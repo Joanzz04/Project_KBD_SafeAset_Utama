@@ -16,32 +16,49 @@
 <body class="bg-gray-50 text-gray-800 font-sans">
 
 <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ route('home') }}" class="flex items-center space-x-3">
+    <a href="{{ auth()->check() && auth()->user()->isAdmin() ? route('admin.dashboard') : route('home') }}" class="flex items-center space-x-3">
         <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
         <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
     </a>
     <div class="flex items-center space-x-6 text-sm">
-        <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
-        @auth
-            @if(auth()->user()->isSeller())
-                <a href="{{ route('properties.index') }}" class="text-gray-300 hover:text-white transition">Listing Saya</a>
-            @endif
-            <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
+        @if(auth()->check() && auth()->user()->isAdmin())
+            <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
+            <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
+            <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
+            <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
             <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
             </form>
         @else
-            <a href="{{ route('auth.form') }}" class="text-gray-300 hover:text-white transition">Masuk / Daftar</a>
-        @endauth
+            <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
+            @auth
+                @if(auth()->user()->isSeller())
+                    <a href="{{ route('properties.index') }}" class="text-gray-300 hover:text-white transition">Listing Saya</a>
+                @endif
+                <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
+                <form action="{{ route('logout') }}" method="POST" class="inline">
+                    @csrf
+                    <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
+                </form>
+            @else
+                <a href="{{ route('auth.form') }}" class="text-gray-300 hover:text-white transition">Masuk / Daftar</a>
+            @endauth
+        @endif
     </div>
 </nav>
 
 <main class="max-w-5xl mx-auto px-6 py-10">
 
-    <a href="{{ route('home') }}" class="text-sm text-gray-500 hover:text-[#9a6b4c]">
-        <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Beranda
-    </a>
+    @if(auth()->check() && auth()->user()->isAdmin())
+        <a href="{{ route('admin.properties') }}" class="text-sm text-gray-500 hover:text-[#9a6b4c]">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Verifikasi Properti
+        </a>
+    @else
+        <a href="{{ route('home') }}" class="text-sm text-gray-500 hover:text-[#9a6b4c]">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Beranda
+        </a>
+    @endif
 
     @php
         $statusLabels = [

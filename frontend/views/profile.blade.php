@@ -19,7 +19,7 @@
 
     <!-- NAVBAR -->
     <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-        <a href="{{ route('home') }}" class="flex items-center space-x-3">
+        <a href="{{ auth()->check() && auth()->user()->isAdmin() ? route('admin.dashboard') : route('home') }}" class="flex items-center space-x-3">
             <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-12 w-auto object-contain">
             <div>
                 <span class="text-xl font-bold tracking-wider text-white">Safe<span class="font-light text-gray-300">Asset</span></span>
@@ -39,9 +39,11 @@
                     </a>
                 @endif
             @endauth
-            <a href="{{ route('home') }}" class="text-sm text-gray-300 hover:text-white transition">
-                <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Beranda
-            </a>
+            @if(! auth()->check() || ! auth()->user()->isAdmin())
+                <a href="{{ route('home') }}" class="text-sm text-gray-300 hover:text-white transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Beranda
+                </a>
+            @endif
             <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>

@@ -19,14 +19,16 @@
     <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3">
         <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
         <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
-        <span class="text-[10px] bg-red-600 px-2 py-0.5 rounded font-bold uppercase">Admin</span>
     </a>
     <div class="flex items-center space-x-6 text-sm">
         <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Pengajuan Seller</a>
-        <a href="{{ route('admin.properties') }}" class="text-white border-b-2 border-[#b58360] pb-1">Verifikasi Properti</a>
+        <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
+        <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
+        <a href="{{ route('admin.properties') }}" class="text-white border-b-2 border-[#b58360] pb-1">Verifikasi Properti</a>
+        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
+        <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
+        <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
         <form action="{{ route('logout') }}" method="POST" class="inline">
             @csrf
             <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
