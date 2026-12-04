@@ -40,7 +40,7 @@ class AdminDashboardController extends Controller
                 ->where('user_roles.status', 'ACTIVE')
                 ->select('roles.role_name', DB::raw('COUNT(*) as total'))
                 ->groupBy('roles.role_name')
-                ->orderByDesc('total')
+                ->orderByRaw("FIELD(roles.role_name, 'ADMIN', 'AGENT', 'SELLER', 'BUYER')")
                 ->get()
             : collect();
 
