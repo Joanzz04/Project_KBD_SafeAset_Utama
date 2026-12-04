@@ -29,15 +29,20 @@
 
         <div class="flex items-center space-x-6 text-sm font-medium">
             @auth
+                <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
+
                 <!-- Menu Khusus Admin -->
                 @if(auth()->user()->isAdmin())
-                    <a href="{{ route('admin.dashboard') }}" class="text-white border-b-2 border-[#b58360] pb-1">Dashboard Admin</a>
-                    <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard Admin</a>
+                    <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Daftar Akun</a>
+                    <a href="{{ route('admin.audit.log') }}" class="{{ request()->routeIs('admin.audit.log') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Audit Log</a>
+                    <a href="{{ route('admin.agents.index') }}" class="{{ request()->routeIs('admin.agents.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Kelola Agent</a>
+                    <a href="{{ route('admin.seller-applications.index') }}" class="{{ request()->routeIs('admin.seller-applications.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Verifikasi Seller</a>
                     <span class="text-xs bg-[#9a6b4c] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
                 <!-- Menu Khusus Agent -->
                 @elseif(auth()->user()->isAgent())
-                    <a href="{{ route('agent.dashboard') }}" class="text-white border-b-2 border-[#b58360] pb-1">Dashboard Agent</a>
-                    <a href="{{ route('agent.listings') }}" class="text-gray-300 hover:text-white transition">Validasi Listing</a>
+                    <a href="{{ route('agent.dashboard') }}" class="{{ request()->routeIs('agent.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard Agent</a>
+                    <a href="{{ route('agent.listings') }}" class="{{ request()->routeIs('agent.listings*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Validasi Listing</a>
                     <span class="text-xs bg-blue-600 text-white px-2 py-1 rounded uppercase tracking-wide">Agent</span>
                 @endif
 

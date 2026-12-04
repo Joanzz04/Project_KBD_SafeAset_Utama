@@ -28,6 +28,17 @@
         </a>
 
         <div class="flex items-center space-x-4">
+            @auth
+                @if(auth()->user()->isAdmin())
+                    <a href="{{ route('admin.dashboard') }}" class="text-sm text-[#e2dacb] hover:text-white font-semibold transition">
+                        <i class="fa-solid fa-gauge-high mr-1"></i> Dashboard Admin
+                    </a>
+                @elseif(auth()->user()->isAgent())
+                    <a href="{{ route('agent.dashboard') }}" class="text-sm text-[#e2dacb] hover:text-white font-semibold transition">
+                        <i class="fa-solid fa-gauge-high mr-1"></i> Dashboard Agent
+                    </a>
+                @endif
+            @endauth
             <a href="{{ route('home') }}" class="text-sm text-gray-300 hover:text-white transition">
                 <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Beranda
             </a>
@@ -84,8 +95,12 @@
                 </div>
             </div>
 
+            @php
+                $isAdminAccount = in_array('ADMIN', $roles);
+            @endphp
+
             <!-- Detail Informasi Pengguna & Upgrade Role -->
-            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="p-6 grid grid-cols-1 {{ $isAdminAccount ? '' : 'md:grid-cols-2' }} gap-8">
                 
                 <!-- Kolom Kiri: Data Diri (Otomatis Didekripsi) -->
                 <div class="space-y-4">
@@ -107,6 +122,7 @@
                     </div>
                 </div>
 
+                @if(! $isAdminAccount)
                 <!-- Kolom Kanan: Status Peran & Upgrade ke Penjual (Seller) -->
                 <div class="space-y-4">
                     <h2 class="text-lg font-bold text-gray-800 border-b pb-2">Status Peran Akun</h2>
@@ -166,23 +182,38 @@
                                 diri sebagai <b>Penjual (Seller)</b>; admin akan meninjau
                                 pengajuan sebelum role diubah.
                             </p>
-                            @if($application?->status === 'REJECTED')
-                                <div class="bg-red-50 border border-red-200 rounded p-2.5 mb-3">
-                                    <p class="text-xs font-semibold text-red-700">Pengajuan sebelumnya ditolak.</p>
+                            @if($application?->status === 'PENDING')
+                                <p class="text-xs text-amber-800 bg-amber-100 rounded p-2.5 mb-3">
+                                    <i class="fa-solid fa-hourglass-half mr-1"></i> Pengajuan Anda sedang diperiksa admin (1-2 hari kerja).
+                                </p>
+                                <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
+                                    Lihat Status Pengajuan
+                                </a>
+                            @elseif($application?->status === 'REJECTED')
+                                <p class="text-xs text-red-700 bg-red-50 border border-red-200 rounded p-2.5 mb-3">
+                                    <b>Pengajuan sebelumnya ditolak.</b>
                                     @if($application->rejection_reason)
-                                        <p class="text-xs text-red-600 mt-1">
-                                            Alasan: {{ $application->rejection_reason }}
-                                        </p>
+                                        Alasan: {{ $application->rejection_reason }}
                                     @endif
-                                </div>
+                                </p>
+                                <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
+                                    Ajukan Ulang
+                                </a>
+                            @else
+                                @if($sellerRevoked ?? false)
+                                    <p class="text-xs text-red-700 bg-red-50 border border-red-200 rounded p-2.5 mb-3">
+                                        <i class="fa-solid fa-ban mr-1"></i>
+                                        <b>Akses Penjual (Seller) Anda telah dicabut oleh Admin</b> karena pelanggaran ketentuan.
+                                    </p>
+                                @endif
+                                <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
+                                    Daftar Jadi Penjual (Seller)
+                                </a>
                             @endif
-
-                            <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
-                                {{ $application?->status === 'REJECTED' ? 'Ajukan Ulang' : 'Daftar Jadi Penjual (Seller)' }}
-                            </a>
                         </div>
                     @endif
                 </div>
+                @endif
 
             </div>
         </div>

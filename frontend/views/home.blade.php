@@ -34,11 +34,12 @@
             <a href="#listings" class="hover:text-white transition">Properties</a>
             <a href="#why" class="hover:text-white transition">Invest Securely</a>
             <a href="#" class="hover:text-white transition">About Us</a>
-            <a href="#" class="hover:text-white transition">Contact</a>
         @auth
             @if(auth()->user()->isAdmin())
                 <a href="{{ route('admin.dashboard') }}" class="hover:text-white transition">Dashboard Admin</a>
-                <a href="{{ route('audit.log') }}" class="text-white border-b-2 border-[#b58360] pb-1">Audit Log</a>
+                <a href="{{ route('admin.audit.log') }}" class="hover:text-white transition">Audit Log</a>
+            @elseif(auth()->user()->isAgent())
+                <a href="{{ route('agent.dashboard') }}" class="hover:text-white transition">Dashboard Agent</a>
             @endif
         @endauth
         </div>

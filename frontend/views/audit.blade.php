@@ -23,10 +23,11 @@
     <div class="flex items-center space-x-6 text-sm">
         <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Pengajuan Seller</a>
-        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
+        <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
+        <a href="{{ route('admin.audit.log') }}" class="text-white border-b-2 border-[#b58360] pb-1">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('audit.log') }}" class="text-white border-b-2 border-[#b58360] pb-1">Audit Log</a>
+        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
+        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
         @auth
             <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
             <form action="{{ route('logout') }}" method="POST" class="inline">
@@ -57,7 +58,7 @@
     @endif
 
     <!-- FILTER -->
-    <form method="GET" action="{{ route('audit.log') }}" class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-6">
+    <form method="GET" action="{{ route('admin.audit.log') }}" class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-6">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Actor (User)</label>
@@ -99,7 +100,7 @@
             </div>
         </div>
         <div class="flex justify-end items-center gap-3 mt-4">
-            <a href="{{ route('audit.log') }}" class="text-sm text-gray-500 hover:text-gray-800 underline">Reset</a>
+            <a href="{{ route('admin.audit.log') }}" class="text-sm text-gray-500 hover:text-gray-800 underline">Reset</a>
             <button type="submit" class="bg-[#b58360] hover:bg-[#9a6b4c] text-white font-semibold px-5 py-2 rounded-md text-sm transition flex items-center gap-2">
                 <i class="fa-solid fa-filter"></i> Filter
             </button>
@@ -113,7 +114,7 @@
             <p class="text-gray-400 text-sm mt-1">
                 @if(request()->hasAny(['actor_id','actor_role','action_name','ip_address','from','to']))
                     Coba longgarkan filter, atau
-                    <a href="{{ route('audit.log') }}" class="text-[#b58360] underline">reset filter</a>.
+                    <a href="{{ route('admin.audit.log') }}" class="text-[#b58360] underline">reset filter</a>.
                 @else
                     Lakukan aktivitas di sistem untuk melihat log di sini.
                 @endif

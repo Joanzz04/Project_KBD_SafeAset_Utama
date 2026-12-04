@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminAgentController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminSellerApplicationController;
 use App\Http\Controllers\AgentDashboardController;
 use App\Http\Controllers\AuditLogController;
@@ -70,6 +71,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
 // ==========================================
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::post('users/{user}/revoke-seller', [AdminUserController::class, 'revokeSeller'])->name('users.revoke-seller');
+    Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit.log');
 
     // Manajemen Agent
     Route::get('agents', [AdminAgentController::class, 'index'])->name('agents.index');

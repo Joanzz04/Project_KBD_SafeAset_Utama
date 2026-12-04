@@ -23,10 +23,11 @@
     <div class="flex items-center space-x-6 text-sm">
         <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('admin.dashboard') }}" class="text-white border-b-2 border-[#b58360] pb-1">Dashboard</a>
-        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Pengajuan Seller</a>
-        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
+        <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
+        <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
+        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
+        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
         <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
         <form action="{{ route('logout') }}" method="POST" class="inline">
@@ -57,7 +58,7 @@
 
     <!-- KARTU STATISTIK UTAMA -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+        <a href="{{ route('admin.users.index') }}" class="block bg-white rounded-xl shadow-sm border border-gray-200 p-5 hover:border-[#b58360] transition">
             <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Pengguna</span>
                 <i class="fa-solid fa-users text-[#b58360]"></i>
@@ -68,7 +69,7 @@
                 {{ number_format($userStats['pending']) }} pending ·
                 {{ number_format($userStats['suspended']) }} suspended
             </p>
-        </div>
+        </a>
 
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
             <div class="flex items-center justify-between">
@@ -190,7 +191,7 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden lg:col-span-2">
             <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
                 <h2 class="text-lg font-bold text-navy-dark">Aktivitas Audit Terbaru</h2>
-                <a href="{{ route('audit.log') }}" class="text-sm text-[#b58360] hover:underline">
+                <a href="{{ route('admin.audit.log') }}" class="text-sm text-[#b58360] hover:underline">
                     Lihat semua <i class="fa-solid fa-arrow-right text-xs"></i>
                 </a>
             </div>
@@ -235,14 +236,20 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
         <h2 class="text-lg font-bold text-navy-dark mb-4">Pintasan</h2>
         <div class="flex flex-wrap gap-3">
-            <a href="{{ route('audit.log') }}" class="bg-[#b58360] hover:bg-[#9a6b4c] text-white text-sm font-semibold px-4 py-2 rounded transition">
+            <a href="{{ route('admin.users.index') }}" class="bg-[#1e293b] hover:bg-[#0f172a] text-white text-sm font-semibold px-4 py-2 rounded transition">
+                <i class="fa-solid fa-users mr-1"></i> Daftar Akun
+            </a>
+            <a href="{{ route('admin.audit.log') }}" class="bg-[#b58360] hover:bg-[#9a6b4c] text-white text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-clipboard-list mr-1"></i> Buka Audit Log
             </a>
             <a href="{{ route('admin.properties') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-house-circle-check mr-1"></i> Verifikasi Properti
             </a>
-            <a href="{{ route('admin.agents.index') }}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded transition">
+            <a href="{{ route('admin.agents.index') }}" class="bg-[#1e293b] hover:bg-[#0f172a] text-white text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-user-tie mr-1"></i> Kelola Agent
+            </a>
+            <a href="{{ route('admin.seller-applications.index') }}" class="border border-[#b58360] text-[#9a6b4c] hover:bg-[#b58360] hover:text-white text-sm font-semibold px-4 py-2 rounded transition">
+                <i class="fa-solid fa-id-card mr-1"></i> Verifikasi Seller
             </a>
             <a href="{{ route('profile') }}" class="bg-[#e2dacb] hover:bg-[#d4c8b4] text-gray-900 text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-user-circle mr-1"></i> Profil Saya

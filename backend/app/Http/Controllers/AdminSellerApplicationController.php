@@ -42,7 +42,7 @@ class AdminSellerApplicationController extends Controller
             'rejected' => SellerApplication::where('status', SellerApplication::STATUS_REJECTED)->count(),
         ];
 
-        return view('admin.seller-applications', compact('applications', 'stats', 'status'));
+        return view('admin.seller-applications.index', compact('applications', 'stats', 'status'));
     }
 
     public function show(SellerApplication $application)
