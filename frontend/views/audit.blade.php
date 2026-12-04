@@ -136,8 +136,8 @@
                             <th class="px-4 py-3 font-semibold">Role</th>
                             <th class="px-4 py-3 font-semibold">Action</th>
                             <th class="px-4 py-3 font-semibold">Transaksi</th>
-                            <th class="px-4 py-3 font-semibold">Old Value</th>
-                            <th class="px-4 py-3 font-semibold">New Value</th>
+                            <th class="px-4 py-3 font-semibold">Nilai Sebelum</th>
+                            <th class="px-4 py-3 font-semibold">Nilai Sesudah</th>
                             <th class="px-4 py-3 font-semibold">IP Address</th>
                         </tr>
                     </thead>
@@ -149,8 +149,8 @@
                             <td class="px-4 py-3">{{ $log->actor_role }}</td>
                             <td class="px-4 py-3"><span class="inline-block bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono text-xs">{{ $log->action_name }}</span></td>
                             <td class="px-4 py-3 text-gray-600">{{ $log->transaction_id ? '#' . $log->transaction_id : '—' }}</td>
-                            <td class="px-4 py-3 text-gray-600 max-w-xs break-words">{{ $log->old_value ?: '-' }}</td>
-                            <td class="px-4 py-3 text-gray-600 max-w-xs break-words">{{ $log->new_value ?: '-' }}</td>
+                            <td class="px-4 py-3 text-gray-600 max-w-xs break-words whitespace-pre-line text-xs leading-relaxed">{{ $log->old_value_human }}</td>
+                            <td class="px-4 py-3 text-gray-600 max-w-xs break-words whitespace-pre-line text-xs leading-relaxed">{{ $log->new_value_human }}</td>
                             <td class="px-4 py-3 font-mono text-xs text-gray-500 whitespace-nowrap">{{ $log->ip_address ?: '-' }}</td>
                         </tr>
                         @endforeach
