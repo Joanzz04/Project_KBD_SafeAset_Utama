@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class AdminUserController extends Controller
 {
-    private const ROLES = ['BUYER', 'SELLER', 'AGENT', 'ADMIN'];
+    private const ROLES = ['ADMIN', 'AGENT', 'SELLER', 'BUYER'];
 
     private const STATUSES = ['ACTIVE', 'PENDING_EMAIL', 'SUSPENDED'];
 
