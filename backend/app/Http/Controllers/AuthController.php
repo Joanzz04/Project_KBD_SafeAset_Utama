@@ -2,21 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use App\Models\Role;
 use App\Models\EmailVerification;
-use App\Models\SellerApplication;
 use App\Models\Property;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\AuditLogger;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Str;
 use Illuminate\Validation\Rules\Password;
-use Carbon\Carbon;
 
 class AuthController extends Controller
 {
@@ -28,25 +27,29 @@ class AuthController extends Controller
     public function home()
     {
         // Hanya listing terverifikasi yang boleh tampil di beranda.
-        $properties = Property::where('status', 'AVAILABLE')
-            ->with('seller')
-            ->latest()
-            ->get();
+        // Guard hasTable: home tetap render saat skema belum termigrasi
+        // (mis. environment testing dengan DB kosong).
+        $properties = DB::getSchemaBuilder()->hasTable('properties')
+            ? Property::where('status', 'AVAILABLE')
+                ->with('seller')
+                ->latest()
+                ->get()
+            : collect();
 
         return view('home', compact('properties'));
     }
 
-    // 2. Tampilkan Halaman Login / Register / Login Agent
+    // 2. Tampilkan Halaman Login / Register
     public function showAuthForm()
     {
         return view('auth');
     }
 
-    // 3. Proses Login Terpadu (Untuk Buyer, Seller, Agent, dan Admin)
+    // 3. Proses Login Terpadu
     public function login(Request $request)
     {
         $request->validate([
-            'login'    => 'required|string',
+            'login' => 'required|string',
             'password' => 'required|string',
         ]);
 
@@ -55,13 +58,13 @@ class AuthController extends Controller
 
         // Cari berdasarkan username ATAU email_hash
         $user = User::where('username', $request->login)
-                    ->orWhere('email_hash', $loginHash)
-                    ->first();
+            ->orWhere('email_hash', $loginHash)
+            ->first();
 
         // Pesan seragam: jangan bocorkan apakah username/email terdaftar.
         $invalidMessage = 'Username/email atau kata sandi salah.';
 
-        if (!$user) {
+        if (! $user) {
             $this->audit->log(
                 'LOGIN_FAILED_UNKNOWN',
                 null,
@@ -94,6 +97,14 @@ class AuthController extends Controller
             return back()->withErrors(['login' => 'Akun Anda sedang ditangguhkan.']);
         }
 
+        if (! in_array($user->status, ['ACTIVE', 'PENDING_EMAIL'], true)) {
+            $this->audit->log('LOGIN_BLOCKED_STATUS', null, $user->id, null, null, [
+                'status' => $user->status,
+            ], $request->ip());
+
+            return back()->withErrors(['login' => 'Akun belum aktif atau sedang ditangguhkan.']);
+        }
+
         if (Hash::check($request->password, $user->password_hash)) {
             if ($user->status === 'PENDING_EMAIL') {
                 $user->update(['failed_login_attempts' => 0, 'lockout_until' => null]);
@@ -120,12 +131,22 @@ class AuthController extends Controller
                 'username'              => $user->username,
             ], $request->ip());
 
-            // Opsional: jika nanti ada halaman khusus Agent, bisa diarahkan di sini
-            // if ($user->hasRole('AGENT')) {
-            //     return redirect()->route('agent.dashboard');
-            // }
+            if ($user->must_change_password) {
+                return redirect()->route('password.change.form')
+                    ->with('success', 'Demi keamanan, silakan ganti password sementara Anda.');
+            }
 
-            return redirect()->route('home')->with('success', 'Selamat datang kembali, ' . $user->username . '!');
+            if ($user->isAdmin()) {
+                return redirect()->route('admin.dashboard')
+                    ->with('success', 'Selamat datang, Admin '.$user->username.'!');
+            }
+
+            if ($user->isAgent()) {
+                return redirect()->route('agent.dashboard')
+                    ->with('success', 'Selamat datang, Agent '.$user->username.'!');
+            }
+
+            return redirect()->route('home')->with('success', 'Selamat datang kembali, '.$user->username.'!');
         }
 
         $percobaan = $user->failed_login_attempts + 1;
@@ -147,13 +168,13 @@ class AuthController extends Controller
         return back()->withErrors(['login' => $invalidMessage])->withInput();
     }
 
-    // 4. Proses Daftar Akun Baru (Enkripsi Email & Phone + Simpan Email Hash)
+    // 4. Proses Daftar Akun Baru
     public function register(Request $request)
     {
-       $request->validate([
+        $validated = $request->validate([
             'username' => 'required|string|max:100|unique:users,username',
-            'email'    => 'required|email|max:255',
-            'phone'    => ['required', 'regex:/^[0-9]+$/', 'min:11', 'max:15'],
+            'email' => 'required|email|max:255',
+            'phone' => ['required', 'regex:/^[0-9]+$/', 'min:11', 'max:15'],
             'password' => [
                 'required',
                 'string',
@@ -164,17 +185,17 @@ class AuthController extends Controller
                     ->symbols(),
             ],
         ], [
-            // Pesan Error Kustom Bahasa Indonesia
-            'phone.regex'        => 'Nomor telepon tidak valid! Mohon masukkan dengan angka saja.',
-            'phone.min'          => 'Nomor telepon minimal harus 11 digit angka.',
-            'phone.max'          => 'Nomor telepon maksimal 15 digit angka.',
-            'password.min'       => 'Kata sandi minimal harus 8 karakter.',
+            'phone.regex' => 'Nomor telepon tidak valid! Mohon masukkan dengan angka saja.',
+            'phone.min' => 'Nomor telepon minimal harus 11 digit angka.',
+            'phone.max' => 'Nomor telepon maksimal 15 digit angka.',
+            'password.min' => 'Kata sandi minimal harus 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-            'password.*'         => 'Kata sandi wajib mengandung kombinasi huruf besar, huruf kecil, angka, dan karakter spesial (seperti @, #, !, $).',
+            'password.*' => 'Kata sandi wajib mengandung kombinasi huruf besar, huruf kecil, angka, dan karakter spesial (seperti @, #, !, $).',
         ]);
 
-        // Buat hash SHA-256 untuk mengecek apakah email sudah pernah terdaftar
-        $emailHash = hash('sha256', strtolower(trim($request->email)));
+        $username = trim($validated['username']);
+        $email = strtolower(trim($validated['email']));
+        $emailHash = hash('sha256', $email);
 
         if (User::where('email_hash', $emailHash)->exists()) {
             return back()->withErrors(['email' => 'Alamat email ini sudah terdaftar.'])->withInput();
@@ -183,10 +204,10 @@ class AuthController extends Controller
         DB::beginTransaction();
         try {
             $user = User::create([
-                'username'      => $request->username,
-                'email'         => strtolower(trim($request->email)), // Otomatis dienkripsi oleh Model User
-                'email_hash'    => $emailHash,                        // Disimpan dalam bentuk hash SHA-256
-                'phone'         => $request->phone,                   // Otomatis dienkripsi oleh Model User
+                'username' => $username,
+                'email' => $email,
+                'email_hash' => $emailHash,
+                'phone' => $validated['phone'],
                 'password_hash' => Hash::make($request->password),
                 'status'        => 'PENDING_EMAIL',
             ]);
@@ -358,18 +379,52 @@ class AuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('home');
     }
+
     // 6. Tampilkan Halaman Profil Pengguna
     public function profile()
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        $roles = $user->roles()->pluck('role_name')->toArray();
-        $sellerApplication = SellerApplication::where('user_id', $user->id)
-            ->latest('id')
-            ->first();
 
-        return view('profile', compact('user', 'roles', 'sellerApplication'));
+        // Hanya role yang berstatus ACTIVE
+        $roles = $user->roles()->wherePivot('status', 'ACTIVE')->pluck('role_name')->toArray();
+        $application = $user->latestSellerApplication;
+
+        return view('profile', compact('user', 'roles', 'application'));
+    }
+
+    // 7. Wajib Ganti Password Agent
+    public function showChangePassword()
+    {
+        return view('auth.change-password');
+    }
+
+    public function changePassword(Request $request)
+    {
+        $request->validate([
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
+        ], [
+            'password.*' => 'Kata sandi wajib kombinasi huruf besar, kecil, angka, simbol.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        $user = Auth::user();
+        $user->update([
+            'password_hash' => Hash::make($request->password),
+            'must_change_password' => false,
+        ]);
+
+        $this->audit->log('PASSWORD_CHANGED', null, $user->id, null, null, [
+            'must_change_password' => false,
+        ], $request->ip());
+
+        $redirect = $user->isAgent()
+            ? route('agent.dashboard')
+            : ($user->isAdmin() ? route('admin.dashboard') : route('home'));
+
+        return redirect($redirect)->with('success', 'Kata sandi berhasil diubah.');
     }
 }

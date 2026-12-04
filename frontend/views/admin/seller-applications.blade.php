@@ -23,8 +23,9 @@
     <div class="flex items-center space-x-6 text-sm">
         <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-        <a href="{{ route('admin.seller-applications') }}" class="text-white border-b-2 border-[#b58360] pb-1">Pengajuan Seller</a>
+        <a href="{{ route('admin.seller-applications.index') }}" class="text-white border-b-2 border-[#b58360] pb-1">Pengajuan Seller</a>
         <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
+        <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
         <a href="{{ route('audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
         <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
@@ -79,6 +80,15 @@
         </div>
     </div>
 
+    <div class="flex flex-wrap items-center gap-2 mb-4">
+        @foreach(['PENDING' => 'Menunggu', 'APPROVED' => 'Disetujui', 'REJECTED' => 'Ditolak', 'ALL' => 'Semua'] as $value => $label)
+            <a href="{{ route('admin.seller-applications.index', ['status' => $value]) }}"
+               class="text-xs font-semibold px-3 py-2 rounded border transition {{ ($status ?? 'PENDING') === $value ? 'bg-navy-dark text-white border-navy-dark' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50' }}">
+                {{ $label }}
+            </a>
+        @endforeach
+    </div>
+
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         @if($applications->isEmpty())
             <div class="p-10 text-center text-sm text-gray-500">
@@ -91,7 +101,7 @@
                     <thead class="bg-gray-50 text-gray-500 uppercase text-[11px] tracking-wide">
                         <tr>
                             <th class="text-left px-5 py-3">Pemohon</th>
-                            <th class="text-left px-5 py-3">Catatan</th>
+                            <th class="text-left px-5 py-3">KYC</th>
                             <th class="text-left px-5 py-3">Diajukan</th>
                             <th class="text-left px-5 py-3">Status</th>
                             <th class="text-left px-5 py-3">Keputusan</th>
@@ -106,7 +116,12 @@
                                     <p class="text-xs text-gray-400 mt-1">User ID: {{ $application->user_id }}</p>
                                 </td>
                                 <td class="px-5 py-4 max-w-xs">
-                                    <p class="text-xs text-gray-600 whitespace-pre-line">{{ $application->note ?: '—' }}</p>
+                                    <a href="{{ route('admin.seller-applications.show', $application) }}" class="text-xs font-semibold text-[#b58360] hover:underline">
+                                        Lihat detail KYC
+                                    </a>
+                                    @if($application->rejection_reason)
+                                        <p class="text-xs text-red-600 mt-2 whitespace-pre-line">Alasan: {{ $application->rejection_reason }}</p>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-4 text-xs text-gray-500 whitespace-nowrap">
                                     {{ $application->created_at?->locale('id')->translatedFormat('d F Y H:i') }} WIB
@@ -124,15 +139,19 @@
                                     @if($application->status === 'PENDING')
                                         <form action="{{ route('admin.seller-applications.approve', $application) }}" method="POST" class="mb-2">
                                             @csrf
+                                            <label class="flex items-start gap-2 text-[11px] text-gray-600 mb-2">
+                                                <input type="checkbox" name="name_matched" value="1" required class="mt-0.5">
+                                                <span>Nama rekening sama dengan nama di KTP.</span>
+                                            </label>
                                             <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3 rounded transition">
                                                 Setujui &amp; Jadikan Seller
                                             </button>
                                         </form>
                                         <form action="{{ route('admin.seller-applications.reject', $application) }}" method="POST">
                                             @csrf
-                                            <input type="text" name="review_note" maxlength="500" required
+                                            <input type="text" name="rejection_reason" minlength="10" maxlength="500" required
                                                    class="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs mb-1.5 focus:outline-none focus:ring-2 focus:ring-red-300"
-                                                   placeholder="Alasan penolakan (wajib)">
+                                                   placeholder="Alasan penolakan (min. 10 karakter)">
                                             <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-2 px-3 rounded transition">
                                                 Tolak Pengajuan
                                             </button>
@@ -144,8 +163,8 @@
                                         <p class="text-xs text-gray-500">
                                             {{ $application->reviewed_at?->locale('id')->translatedFormat('d F Y H:i') ?? '—' }} WIB
                                         </p>
-                                        @if($application->review_note)
-                                            <p class="text-xs text-red-600 mt-1">Alasan: {{ $application->review_note }}</p>
+                                        @if($application->rejection_reason)
+                                            <p class="text-xs text-red-600 mt-1">Alasan: {{ $application->rejection_reason }}</p>
                                         @endif
                                     @endif
                                 </td>

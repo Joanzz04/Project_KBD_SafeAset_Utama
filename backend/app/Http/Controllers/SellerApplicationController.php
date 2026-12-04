@@ -2,228 +2,165 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Role;
+use App\Http\Requests\StoreSellerApplicationRequest;
+use App\Models\BankAccount;
 use App\Models\SellerApplication;
+use App\Models\UploadedFile;
 use App\Models\User;
+use App\Models\UserIdentity;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
 
 class SellerApplicationController extends Controller
 {
-    public function __construct(private AuditLogger $audit)
+    public function __construct(private readonly AuditLogger $audit)
     {
     }
 
-    /**
-     * User BUYER mengajukan diri menjadi SELLER.
-     * Role tidak berubah sampai admin menyetujui.
-     */
-    public function store(Request $request)
+    /** Tampilkan form pengajuan, atau status pengajuan terakhir. */
+    public function create(Request $request)
     {
-        /** @var User $user */
         $user = $request->user();
+        $isSeller = $user->hasRole('SELLER');
+        $application = $user->latestSellerApplication;
 
-        $validated = $request->validate([
-            'note' => ['nullable', 'string', 'max:500'],
-        ], [
-            'note.max' => 'Catatan maksimal 500 karakter.',
-        ]);
+        return view('seller.apply', compact('user', 'isSeller', 'application'));
+    }
 
-        $current = $user->roles()->first();
+    public function store(StoreSellerApplicationRequest $request)
+    {
+        $user = $request->user();
+        $data = $request->validated();
 
-        if ($current && $current->pivot->status === 'ACTIVE') {
-            if ($current->role_name === 'SELLER') {
-                return back()->with('success', 'Akun Anda sudah menjadi Seller.');
-            }
+        $nikIndex = UserIdentity::blindIndex($data['nik']);
 
-            if (in_array($current->role_name, ['ADMIN', 'AGENT'], true)) {
-                return back()->withErrors([
-                    'seller' => 'Role internal tidak dapat mengajukan Seller.',
-                ]);
-            }
-        }
-
-        $pending = SellerApplication::where('user_id', $user->id)
-            ->where('status', 'PENDING')
+        // Satu NIK hanya boleh dipakai satu akun.
+        $nikUsed = UserIdentity::where('nik_blind_index', $nikIndex)
+            ->where('user_id', '!=', $user->id)
             ->exists();
 
-        if ($pending) {
-            return back()->with('success', 'Pengajuan Anda sedang ditinjau admin.');
+        if ($nikUsed) {
+            return back()
+                ->withErrors(['nik' => 'NIK ini sudah terdaftar pada akun lain.'])
+                ->withInput($request->only('bank_name', 'bank_account_holder'));
         }
+
+        $file = $request->file('ktp_photo');
+        $path = null;
+        $application = null;
+        $oldPathToDelete = null;
 
         try {
-            $application = SellerApplication::create([
-                'user_id' => $user->id,
-                'status'  => 'PENDING',
-                'note'    => $validated['note'] ?? null,
-            ]);
-        } catch (\Throwable $e) {
-            Log::error('Pengajuan seller gagal dibuat', [
-                'user_id' => $user->id,
-                'error'   => $e->getMessage(),
-            ]);
+            $result = DB::transaction(function () use ($user, $data, $nikIndex, $file, &$path, &$application, &$oldPathToDelete) {
+                // Kunci baris user agar klik ganda tidak membuat dua pengajuan PENDING.
+                User::whereKey($user->id)->lockForUpdate()->first();
 
-            return back()->withErrors([
-                'seller' => 'Pengajuan gagal dikirim. Coba lagi beberapa saat.',
-            ]);
+                if ($user->isAdmin() || $user->isAgent()) {
+                    return 'internal_role';
+                }
+
+                if ($user->hasRole('SELLER')) {
+                    return 'already_seller';
+                }
+
+                if (SellerApplication::where('user_id', $user->id)
+                    ->where('status', SellerApplication::STATUS_PENDING)->exists()) {
+                    return 'pending';
+                }
+
+                // Disk 'local' = privat (storage/app/private), di luar web root (NFR-S05).
+                // Isi file DIENKRIPSI sebelum ditulis (kunci: APP_KEY), jadi file mentah
+                // di disk tidak bisa dibuka.
+                $path = "kyc/{$user->id}/" . Str::uuid() . '.enc';
+                Storage::disk('local')->put(
+                    $path,
+                    Crypt::encryptString(file_get_contents($file->getRealPath()))
+                );
+
+                $uploaded = UploadedFile::create([
+                    // Nama asli file tidak disimpan karena bisa memuat nama orang
+                    // (mis. KTP_Budi.jpg).
+                    'file_name' => basename($path),
+                    'mime_type' => $file->getMimeType(),
+                    'file_size' => $file->getSize(),
+                    'file_path' => $path,
+                ]);
+
+                // Pengajuan ulang setelah ditolak: perbarui identitas lama.
+                $identity = UserIdentity::where('user_id', $user->id)->first();
+                $oldFile = $identity?->ktpFile;
+
+                $identityData = [
+                    'nik_encrypted'   => $data['nik'],
+                    'nik_blind_index' => $nikIndex,
+                    'ktp_file_id'     => $uploaded->id,
+                ];
+
+                if ($identity) {
+                    $identity->update($identityData);
+                } else {
+                    UserIdentity::create($identityData + ['user_id' => $user->id]);
+                }
+
+                BankAccount::updateOrCreate(
+                    ['user_id' => $user->id],
+                    [
+                        'account_number_encrypted' => $data['bank_account_number'],
+                        'masked_number'            => '****' . substr($data['bank_account_number'], -4),
+                        'bank_name'                => $data['bank_name'],
+                        'account_holder_name'      => trim($data['bank_account_holder']),
+                    ]
+                );
+
+                $application = SellerApplication::create([
+                    'user_id' => $user->id,
+                    'status'  => SellerApplication::STATUS_PENDING,
+                ]);
+
+                // Hapus foto KTP lama setelah commit (jangan tinggalkan data yatim
+                // jika transaksi gagal).
+                if ($oldFile) {
+                    $oldPathToDelete = $oldFile->file_path;
+                    $oldFile->delete();
+                }
+
+                return 'ok';
+            });
+        } catch (Throwable $e) {
+            // Jangan tinggalkan file yatim jika transaksi gagal.
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
+            report($e);
+
+            return back()
+                ->with('error', 'Terjadi kesalahan saat menyimpan pengajuan. Silakan coba lagi.')
+                ->withInput($request->only('bank_name', 'bank_account_holder'));
         }
 
-        $this->audit->log('SELLER_APPLICATION_SUBMITTED', null, $user->id, null, null, [
-            'application_id' => $application->id,
-            'status'         => 'PENDING',
-        ], $request->ip());
-
-        return back()->with('success', 'Pengajuan terkirim. Tunggu keputusan admin.');
-    }
-
-    /**
-     * Daftar pengajuan untuk ADMIN.
-     */
-    public function index(Request $request)
-    {
-        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
-
-        $applications = SellerApplication::with(['user', 'reviewer'])
-            ->orderByRaw("FIELD(status, 'PENDING', 'APPROVED', 'REJECTED')")
-            ->orderByDesc('created_at')
-            ->paginate(15);
-
-        $stats = [
-            'pending'  => SellerApplication::where('status', 'PENDING')->count(),
-            'approved' => SellerApplication::where('status', 'APPROVED')->count(),
-            'rejected' => SellerApplication::where('status', 'REJECTED')->count(),
-        ];
-
-        return view('admin.seller-applications', compact('applications', 'stats'));
-    }
-
-    /**
-     * Setujui pengajuan: role user diganti menjadi SELLER ACTIVE.
-     */
-    public function approve(Request $request, SellerApplication $application)
-    {
-        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
-
-        if ($application->status !== 'PENDING') {
-            return back()->withErrors([
-                'application' => 'Pengajuan ini sudah diproses.',
-            ]);
+        if ($result === 'ok' && $oldPathToDelete) {
+            Storage::disk('local')->delete($oldPathToDelete);
         }
 
-        /** @var User $applicant */
-        $applicant = $application->user;
-
-        if (! $applicant) {
-            return back()->withErrors([
-                'application' => 'User pemohon tidak ditemukan.',
-            ]);
-        }
-
-        $current = $applicant->roles()->first();
-
-        if ($current && in_array($current->role_name, ['ADMIN', 'AGENT'], true)) {
-            return back()->withErrors([
-                'application' => 'Role internal tidak dapat diubah menjadi SELLER.',
-            ]);
-        }
-
-        $roleSeller = Role::where('role_name', 'SELLER')->first();
-
-        if (! $roleSeller) {
-            Log::error('Role SELLER tidak ditemukan saat approval', [
+        if ($result === 'ok' && $application) {
+            $this->audit->log('SELLER_APPLICATION_SUBMITTED', null, $user->id, null, null, [
                 'application_id' => $application->id,
-            ]);
-
-            return back()->withErrors([
-                'application' => 'Role SELLER tidak tersedia. Hubungi developer.',
-            ]);
+                'status'         => 'PENDING',
+            ], $request->ip());
         }
 
-        $oldRole = $current?->role_name;
-
-        DB::transaction(function () use ($application, $applicant, $roleSeller, $request) {
-            $locked = SellerApplication::whereKey($application->id)->lockForUpdate()->first();
-
-            if (! $locked || $locked->status !== 'PENDING') {
-                abort(409, 'Pengajuan sudah diproses.');
-            }
-
-            // Satu user satu role: ganti baris yang ada, jangan tambah.
-            DB::table('user_roles')->updateOrInsert(
-                ['user_id' => $applicant->id],
-                ['role_id' => $roleSeller->id, 'status' => 'ACTIVE']
-            );
-
-            $locked->update([
-                'status'      => 'APPROVED',
-                'reviewed_by' => $request->user()->id,
-                'reviewed_at' => now(),
-            ]);
-        });
-
-        $this->audit->log('SELLER_APPLICATION_APPROVED', null, $request->user()->id, null, [
-            'application_id' => $application->id,
-            'applicant_id'   => $applicant->id,
-            'status'         => 'PENDING',
-            'role'           => $oldRole,
-        ], [
-            'application_id' => $application->id,
-            'applicant_id'   => $applicant->id,
-            'status'         => 'APPROVED',
-            'role'           => 'SELLER',
-        ], $request->ip());
-
-        return back()->with('success', 'Pengajuan disetujui. User sekarang menjadi Seller.');
-    }
-
-    /**
-     * Tolak pengajuan: role user tidak berubah.
-     */
-    public function reject(Request $request, SellerApplication $application)
-    {
-        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
-
-        $validated = $request->validate([
-            'review_note' => ['required', 'string', 'max:500'],
-        ], [
-            'review_note.required' => 'Alasan penolakan wajib diisi.',
-            'review_note.max'      => 'Alasan maksimal 500 karakter.',
-        ]);
-
-        if ($application->status !== 'PENDING') {
-            return back()->withErrors([
-                'application' => 'Pengajuan ini sudah diproses.',
-            ]);
-        }
-
-        DB::transaction(function () use ($application, $validated, $request) {
-            $locked = SellerApplication::whereKey($application->id)->lockForUpdate()->first();
-
-            if (! $locked || $locked->status !== 'PENDING') {
-                abort(409, 'Pengajuan sudah diproses.');
-            }
-
-            $locked->update([
-                'status'      => 'REJECTED',
-                'review_note' => $validated['review_note'],
-                'reviewed_by' => $request->user()->id,
-                'reviewed_at' => now(),
-            ]);
-        });
-
-        $this->audit->log('SELLER_APPLICATION_REJECTED', null, $request->user()->id, null, [
-            'application_id' => $application->id,
-            'applicant_id'   => $application->user_id,
-            'status'         => 'PENDING',
-        ], [
-            'application_id' => $application->id,
-            'applicant_id'   => $application->user_id,
-            'status'         => 'REJECTED',
-            'review_note'    => $validated['review_note'],
-        ], $request->ip());
-
-        return back()->with('success', 'Pengajuan ditolak.');
+        return match ($result) {
+            'internal_role'  => redirect()->route('seller.apply')->withErrors([
+                'seller' => 'Role internal tidak dapat mengajukan Seller.',
+            ]),
+            'already_seller' => redirect()->route('seller.apply')->with('success', 'Akun Anda sudah berstatus Penjual.'),
+            'pending'        => redirect()->route('seller.apply')->with('error', 'Anda masih memiliki pengajuan yang sedang diproses.'),
+            default          => redirect()->route('seller.apply')->with('success', 'Pengajuan terkirim. Admin akan memeriksanya dalam 1-2 hari kerja.'),
+        };
     }
 }

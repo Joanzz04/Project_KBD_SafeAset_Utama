@@ -36,6 +36,7 @@ class Property extends Model
         ];
     }
 
+    // Relasi ke Penjual (User)
     public function seller()
     {
         return $this->belongsTo(User::class, 'seller_id');
@@ -46,6 +47,7 @@ class Property extends Model
         return $this->belongsTo(UploadedFile::class, 'certificate_file_id');
     }
 
+    // Relasi ke Agent yang memvalidasi
     public function agent()
     {
         return $this->belongsTo(User::class, 'agent_id');

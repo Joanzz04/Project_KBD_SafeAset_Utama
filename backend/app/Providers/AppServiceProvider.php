@@ -18,8 +18,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Mengarahkan Laravel untuk membaca file tampilan dari folder frontend/views
-        View::addLocation(base_path('../frontend/views'));
+        // Folder frontend/views harus menang atas resources/views (view hasil merge
+        // dari remote duplikat). prependLocation menaruhnya di urutan pertama;
+        // view yang hanya ada di resources/views tetap ditemukan sebagai fallback.
+        View::getFinder()->prependLocation(base_path('../frontend/views'));
 
         // Batasi brute force: per kombinasi IP+akun, plus batas per IP.
         RateLimiter::for('login', function (Request $request) {

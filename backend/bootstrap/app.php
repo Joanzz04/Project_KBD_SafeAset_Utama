@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Middleware\EnsurePasswordChange;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SanitizeInput;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use App\Http\Middleware\SanitizeInput; // <-- Tambahkan import ini
-use App\Http\Middleware\SecurityHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,11 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SanitizeInput::class,
             SecurityHeaders::class,
+            EnsurePasswordChange::class,
         ]);
 
-        // Alias middleware pembatas role: pakai ->middleware('admin') di route
+        // Alias middleware pembatas role: pakai ->middleware('admin') / 'role:AGENT'
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'role'  => EnsureRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

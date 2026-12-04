@@ -139,7 +139,7 @@
                                 Role internal tidak perlu dan tidak dapat di-upgrade menjadi Seller dari halaman ini.
                             </p>
                         </div>
-                    @elseif($sellerApplication && $sellerApplication->status === 'PENDING')
+                    @elseif($application && $application->status === 'PENDING')
                         <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
                             <div class="flex items-center space-x-2 text-amber-800 font-bold text-sm mb-1">
                                 <i class="fa-solid fa-hourglass-half"></i>
@@ -147,10 +147,13 @@
                             </div>
                             <p class="text-xs text-gray-600 leading-relaxed">
                                 Pengajuan Anda dikirim pada
-                                <b>{{ $sellerApplication->created_at?->locale('id')->translatedFormat('d F Y H:i') }} WIB</b>.
+                                <b>{{ $application->created_at?->locale('id')->translatedFormat('d F Y H:i') }} WIB</b>.
                                 Admin akan memeriksa dan memberi keputusan. Role Anda tetap
                                 <b>Pembeli (Buyer)</b> sampai pengajuan disetujui.
                             </p>
+                            <a href="{{ route('seller.apply') }}" class="mt-3 block text-center w-full bg-white border border-gray-300 text-gray-700 font-semibold py-2.5 px-4 rounded text-xs transition hover:bg-gray-50">
+                                Lihat Status Pengajuan
+                            </a>
                         </div>
                     @else
                         <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
@@ -163,30 +166,20 @@
                                 diri sebagai <b>Penjual (Seller)</b>; admin akan meninjau
                                 pengajuan sebelum role diubah.
                             </p>
-
-                            @if($sellerApplication && $sellerApplication->status === 'REJECTED')
+                            @if($application?->status === 'REJECTED')
                                 <div class="bg-red-50 border border-red-200 rounded p-2.5 mb-3">
                                     <p class="text-xs font-semibold text-red-700">Pengajuan sebelumnya ditolak.</p>
-                                    @if($sellerApplication->review_note)
+                                    @if($application->rejection_reason)
                                         <p class="text-xs text-red-600 mt-1">
-                                            Alasan: {{ $sellerApplication->review_note }}
+                                            Alasan: {{ $application->rejection_reason }}
                                         </p>
                                     @endif
                                 </div>
                             @endif
 
-                            <form action="{{ route('profile.seller-application') }}" method="POST">
-                                @csrf
-                                <label for="note" class="block text-xs font-semibold text-gray-600 mb-1">
-                                    Catatan untuk admin (opsional)
-                                </label>
-                                <textarea id="note" name="note" rows="2" maxlength="500"
-                                          class="w-full border border-gray-300 rounded px-3 py-2 text-xs mb-3 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                                          placeholder="Contoh: Saya ingin menjual rumah di Cilacap.">{{ old('note') }}</textarea>
-                                <button type="submit" class="w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
-                                    Ajukan Menjadi Penjual (Seller)
-                                </button>
-                            </form>
+                            <a href="{{ route('seller.apply') }}" class="block text-center w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-xs transition shadow">
+                                {{ $application?->status === 'REJECTED' ? 'Ajukan Ulang' : 'Daftar Jadi Penjual (Seller)' }}
+                            </a>
                         </div>
                     @endif
                 </div>

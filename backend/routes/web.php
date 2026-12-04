@@ -1,14 +1,16 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminAgentController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminSellerApplicationController;
+use App\Http\Controllers\AgentDashboardController;
 use App\Http\Controllers\AuditLogController;
-use App\Http\Controllers\SellerApplicationController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\SellerApplicationController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
-
 Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 
 // Alias GET /login: middleware `auth` Laravel mengarahkan tamu ke route bernama 'login'.
@@ -19,12 +21,20 @@ Route::get('/email/verify/{token}', [AuthController::class, 'verifyEmail'])->nam
 Route::post('/email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:verify-resend')->name('email.resend');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Rute Halaman Profil & Pengajuan Seller (Wajib Login)
+// Rute untuk pengguna yang sudah login.
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
-    Route::post('/profile/seller-application', [SellerApplicationController::class, 'store'])
+
+    // Ganti password (wajib untuk Agent dengan password sementara).
+    Route::get('/change-password', [AuthController::class, 'showChangePassword'])->name('password.change.form');
+    Route::post('/change-password', [AuthController::class, 'changePassword'])->name('password.change');
+
+    // Pengajuan Seller oleh Buyer (KYC: NIK + KTP + rekening).
+    Route::get('/seller/apply', [SellerApplicationController::class, 'create'])
+        ->name('seller.apply');
+    Route::post('/seller/apply', [SellerApplicationController::class, 'store'])
         ->middleware('throttle:seller-apply')
-        ->name('profile.seller-application');
+        ->name('seller.apply.store');
 
     // Listing properti milik Seller.
     Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
@@ -39,14 +49,42 @@ Route::middleware(['auth'])->group(function () {
 // Detail properti: publik hanya untuk listing AVAILABLE.
 Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
 
-// Rute khusus ADMIN — wajib login DAN berstatus ADMIN aktif
+// ==========================================
+// RUTE UNTUK AGENT
+// ==========================================
+Route::prefix('agent')->name('agent.')->middleware(['auth', 'role:AGENT'])->group(function () {
+    Route::get('dashboard', [AgentDashboardController::class, 'index'])->name('dashboard');
+    Route::get('listings', [AgentDashboardController::class, 'listings'])->name('listings');
+    Route::post('listings/{id}/approve', [AgentDashboardController::class, 'approveListing'])->name('listings.approve');
+    Route::post('listings/{id}/reject', [AgentDashboardController::class, 'rejectListing'])->name('listings.reject');
+    Route::get('transactions', [AgentDashboardController::class, 'transactions'])->name('transactions');
+});
+
+// Audit log: nama route tetap `audit.log` agar view lama dan dashboard remote kompatibel.
 Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
-    Route::get('/admin/seller-applications', [SellerApplicationController::class, 'index'])->name('admin.seller-applications');
-    Route::post('/admin/seller-applications/{application}/approve', [SellerApplicationController::class, 'approve'])->name('admin.seller-applications.approve');
-    Route::post('/admin/seller-applications/{application}/reject', [SellerApplicationController::class, 'reject'])->name('admin.seller-applications.reject');
-    Route::get('/admin/properties', [PropertyController::class, 'adminIndex'])->name('admin.properties');
-    Route::post('/admin/properties/{property}/approve', [PropertyController::class, 'approve'])->name('admin.properties.approve');
-    Route::post('/admin/properties/{property}/reject', [PropertyController::class, 'reject'])->name('admin.properties.reject');
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.log');
+});
+
+// ==========================================
+// RUTE UNTUK ADMIN
+// ==========================================
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
+    Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Manajemen Agent
+    Route::get('agents', [AdminAgentController::class, 'index'])->name('agents.index');
+    Route::get('agents/create', [AdminAgentController::class, 'create'])->name('agents.create');
+    Route::post('agents', [AdminAgentController::class, 'store'])->name('agents.store');
+
+    // Daftar pengajuan Seller (KYC).
+    Route::get('seller-applications', [AdminSellerApplicationController::class, 'index'])->name('seller-applications.index');
+    Route::get('seller-applications/{application}', [AdminSellerApplicationController::class, 'show'])->name('seller-applications.show');
+    Route::get('seller-applications/{application}/ktp', [AdminSellerApplicationController::class, 'ktp'])->name('seller-applications.ktp');
+    Route::post('seller-applications/{application}/approve', [AdminSellerApplicationController::class, 'approve'])->name('seller-applications.approve');
+    Route::post('seller-applications/{application}/reject', [AdminSellerApplicationController::class, 'reject'])->name('seller-applications.reject');
+
+    // Verifikasi listing properti.
+    Route::get('properties', [PropertyController::class, 'adminIndex'])->name('properties');
+    Route::post('properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
+    Route::post('properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
 });

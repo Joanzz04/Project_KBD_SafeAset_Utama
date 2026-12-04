@@ -14,10 +14,11 @@ class User extends Authenticatable
     protected $fillable = [
         'username',
         'email',
-        'email_hash', // Tambahan untuk pencarian login email
+        'email_hash',
         'phone',
         'password_hash',
         'status',
+        'must_change_password',
         'failed_login_attempts',
         'lockout_until',
     ];
@@ -27,12 +28,12 @@ class User extends Authenticatable
         'email_hash',
     ];
 
-    // Otomatis mengenkripsi email & phone di database, dan mendekripsinya saat dipanggil di web
     protected function casts(): array
     {
         return [
             'email' => 'encrypted',
             'phone' => 'encrypted',
+            'must_change_password' => 'boolean',
         ];
     }
 
@@ -44,12 +45,23 @@ class User extends Authenticatable
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id')
-                    ->withPivot('status');
+            ->withPivot('status');
     }
 
-    public function hasRole($roleName)
+    public function hasRole($roleName): bool
     {
-        return $this->roles()->where('role_name', $roleName)->exists();
+        return $this->roles()
+            ->where('role_name', $roleName)
+            ->wherePivot('status', 'ACTIVE')
+            ->exists();
+    }
+
+    public function hasAnyRole(array $roleNames): bool
+    {
+        return $this->roles()
+            ->whereIn('role_name', $roleNames)
+            ->wherePivot('status', 'ACTIVE')
+            ->exists();
     }
 
     /**
@@ -58,10 +70,7 @@ class User extends Authenticatable
      */
     public function isAdmin(): bool
     {
-        return $this->roles()
-            ->where('roles.role_name', 'ADMIN')
-            ->wherePivot('status', 'ACTIVE')
-            ->exists();
+        return $this->hasRole('ADMIN');
     }
 
     /**
@@ -70,9 +79,16 @@ class User extends Authenticatable
      */
     public function isSeller(): bool
     {
-        return $this->roles()
-            ->where('roles.role_name', 'SELLER')
-            ->wherePivot('status', 'ACTIVE')
-            ->exists();
+        return $this->hasRole('SELLER');
+    }
+
+    public function isAgent(): bool
+    {
+        return $this->hasRole('AGENT');
+    }
+
+    public function latestSellerApplication()
+    {
+        return $this->hasOne(SellerApplication::class, 'user_id')->latestOfMany();
     }
 }

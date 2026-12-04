@@ -23,8 +23,9 @@
     </a>
     <div class="flex items-center space-x-6 text-sm">
         <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-        <a href="{{ route('admin.seller-applications') }}" class="text-gray-300 hover:text-white transition">Pengajuan Seller</a>
+        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Pengajuan Seller</a>
         <a href="{{ route('admin.properties') }}" class="text-white border-b-2 border-[#b58360] pb-1">Verifikasi Properti</a>
+        <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
         <a href="{{ route('audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <form action="{{ route('logout') }}" method="POST" class="inline">
             @csrf
