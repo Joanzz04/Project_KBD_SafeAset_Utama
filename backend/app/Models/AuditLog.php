@@ -76,6 +76,8 @@ class AuditLog extends Model
             'failed_login_attempts' => 'Percobaan login gagal',
             'lockout_until'        => 'Terkunci sampai',
             'reason'               => 'Alasan',
+            'request_id'           => 'ID permintaan',
+            'identifier_hash'      => 'Sidik masukan',
             'user_id'              => 'ID pengguna',
             'applicant_id'         => 'ID pemohon',
             'application_id'       => 'ID pengajuan',

@@ -23,6 +23,7 @@
     <div class="flex items-center space-x-6 text-sm">
         <a href="{{ route('admin.dashboard') }}" class="text-white border-b-2 border-[#b58360] pb-1">Dashboard</a>
         <a href="{{ route('admin.account-requests.index') }}" class="text-gray-300 hover:text-white transition">Pengajuan Akun</a>
+        <a href="{{ route('admin.password-resets.index') }}" class="text-gray-300 hover:text-white transition">Permintaan Reset</a>
         <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
         <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>

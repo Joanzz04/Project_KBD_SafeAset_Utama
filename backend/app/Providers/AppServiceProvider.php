@@ -62,6 +62,16 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Permintaan reset kata sandi dari halaman login: cegah spam antrean admin.
+        RateLimiter::for('password-reset-request', function (Request $request) {
+            $identifier = Str::lower(trim((string) $request->input('identifier')));
+
+            return [
+                Limit::perHour(3)->by($request->ip()),
+                Limit::perHour(3)->by($request->ip() . '|' . $identifier),
+            ];
+        });
+
         // Pengajuan seller: maksimal 3 per hari per akun.
         RateLimiter::for('seller-apply', function (Request $request) {
             return Limit::perDay(3)->by($request->user()?->id ?: $request->ip());

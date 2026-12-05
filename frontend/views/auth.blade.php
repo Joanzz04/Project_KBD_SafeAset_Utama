@@ -79,7 +79,42 @@
                 </button>
             </form>
 
-            <!-- 2. FORM DAFTAR AKUN BARU (OTOMATIS BUYER) -->
+            <!-- 1b. PERMINTAAN RESET KATA SANDI (DIPUTUSKAN ADMIN) -->
+            <div id="login-reset-box" class="mt-4 border-t border-gray-100 pt-3">
+                @if (session('reset_request_status'))
+                    <div class="bg-blue-50 border-l-4 border-blue-500 text-blue-700 p-3 rounded text-xs mb-3">
+                        {{ session('reset_request_status') }}
+                    </div>
+                @endif
+                <details class="text-xs">
+                    <summary class="cursor-pointer text-[#9a6b4c] font-semibold select-none">Lupa kata sandi?</summary>
+                    <form method="POST" action="{{ route('password.reset.request') }}" class="space-y-3 mt-3">
+                        @csrf
+                        <p class="text-gray-500 leading-relaxed">
+                            Ajukan permintaan ke admin. Admin akan memeriksa dan memberi keputusan; sandi sementara
+                            diserahkan langsung oleh admin, bukan lewat email.
+                        </p>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Email atau Username</label>
+                            <input type="text" name="identifier" value="{{ old('identifier') }}" required maxlength="255"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-[#9a6b4c]"
+                                   placeholder="Masukkan email / username">
+                            @error('identifier')
+                                <p class="text-red-600 text-xs mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Catatan untuk admin <span class="font-normal text-gray-400">(opsional)</span></label>
+                            <input type="text" name="note" value="{{ old('note') }}" maxlength="255"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-[#9a6b4c]"
+                                   placeholder="Contoh: akun terkunci setelah ganti ponsel">
+                        </div>
+                        <button type="submit" class="w-full bg-[#1e293b] hover:bg-[#0f172a] text-white font-semibold py-2 rounded text-sm transition">
+                            Kirim Permintaan ke Admin
+                        </button>
+                    </form>
+                </details>
+            </div>
             <form id="form-register" method="POST" action="{{ route('register.submit') }}" class="space-y-3 hidden">
                 @csrf
                 <div>
@@ -273,6 +308,12 @@
 
         document.getElementById('form-' + tab).classList.remove('hidden');
         document.getElementById('tab-' + tab).classList.add('border-b-2', 'border-[#9a6b4c]', 'text-[#9a6b4c]', 'bg-white');
+
+        // Kotak "Lupa kata sandi?" hanya relevan di tab Masuk.
+        const resetBox = document.getElementById('login-reset-box');
+        if (resetBox) {
+            resetBox.classList.toggle('hidden', tab !== 'login');
+        }
     }
     </script>
 </body>

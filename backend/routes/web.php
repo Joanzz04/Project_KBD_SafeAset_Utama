@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AdminAccountRequestController;
+use App\Http\Controllers\AdminPasswordResetController;
+use App\Http\Controllers\PasswordResetRequestController;
 use App\Http\Controllers\AdminAgentController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
@@ -22,6 +24,11 @@ Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.submit');
+
+// Permintaan reset kata sandi dari halaman login; diputuskan admin.
+Route::post('/password-reset-request', [PasswordResetRequestController::class, 'store'])
+    ->middleware('throttle:password-reset-request')
+    ->name('password.reset.request');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Rute untuk pengguna yang sudah login.
@@ -94,6 +101,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('account-requests', [AdminAccountRequestController::class, 'index'])->name('account-requests.index');
     Route::post('account-requests/{user}/approve', [AdminAccountRequestController::class, 'approve'])->middleware('throttle:account-review')->name('account-requests.approve');
     Route::post('account-requests/{user}/reject', [AdminAccountRequestController::class, 'reject'])->middleware('throttle:account-review')->name('account-requests.reject');
+
+    // Permintaan reset kata sandi (diajukan dari halaman login).
+    Route::get('password-resets', [AdminPasswordResetController::class, 'index'])->name('password-resets.index');
+    Route::post('password-resets/{id}/approve', [AdminPasswordResetController::class, 'approve'])->middleware('throttle:account-review')->name('password-resets.approve');
+    Route::post('password-resets/{id}/reject', [AdminPasswordResetController::class, 'reject'])->middleware('throttle:account-review')->name('password-resets.reject');
 
     Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
     Route::post('users/{user}/revoke-seller', [AdminUserController::class, 'revokeSeller'])->name('users.revoke-seller');
