@@ -15,6 +15,7 @@ use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\SellerApplicationController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
@@ -24,6 +25,13 @@ Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.submit');
+
+// Langkah kedua login admin: kode TOTP. Belum login, hanya sesi "pending" di server.
+Route::get('/two-factor', [TwoFactorController::class, 'show'])->name('two-factor.show');
+Route::post('/two-factor', [TwoFactorController::class, 'verify'])
+    ->middleware('throttle:two-factor')
+    ->name('two-factor.verify');
+Route::post('/two-factor/cancel', [TwoFactorController::class, 'cancel'])->name('two-factor.cancel');
 
 // Permintaan reset kata sandi dari halaman login; diputuskan admin.
 Route::post('/password-reset-request', [PasswordResetRequestController::class, 'store'])
@@ -78,7 +86,7 @@ Route::get('/properties/{property}', [PropertyController::class, 'show'])->name(
 // ==========================================
 // RUTE UNTUK AGENT
 // ==========================================
-Route::prefix('agent')->name('agent.')->middleware(['auth', 'role:AGENT'])->group(function () {
+Route::prefix('agent')->name('agent.')->middleware(['auth', 'role:AGENT', 'throttle:staff-action'])->group(function () {
     Route::get('dashboard', [AgentDashboardController::class, 'index'])->name('dashboard');
     Route::get('listings', [AgentDashboardController::class, 'listings'])->name('listings');
     Route::post('listings/{id}/approve', [AgentDashboardController::class, 'approveListing'])->name('listings.approve');
@@ -94,7 +102,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 // ==========================================
 // RUTE UNTUK ADMIN
 // ==========================================
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:staff-action'])->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     // Pengajuan akun hasil registrasi (persetujuan manual admin).

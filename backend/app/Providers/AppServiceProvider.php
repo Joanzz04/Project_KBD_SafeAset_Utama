@@ -72,6 +72,21 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Langkah kedua login admin: batasi tebakan kode TOTP.
+        RateLimiter::for('two-factor', function (Request $request) {
+            $sessionId = $request->session()->getId();
+
+            return [
+                Limit::perMinute(5)->by($sessionId),
+                Limit::perMinute(20)->by($request->ip()),
+            ];
+        });
+
+        // Aksi staf (admin/agent) yang mengubah data: cegah klik berulang & scraping cepat.
+        RateLimiter::for('staff-action', function (Request $request) {
+            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+        });
+
         // Pengajuan seller: maksimal 3 per hari per akun.
         RateLimiter::for('seller-apply', function (Request $request) {
             return Limit::perDay(3)->by($request->user()?->id ?: $request->ip());

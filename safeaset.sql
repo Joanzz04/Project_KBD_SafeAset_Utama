@@ -76,19 +76,6 @@ CREATE TABLE seller_applications (
     KEY idx_seller_app_status_created (status, created_at)
 ) ENGINE=InnoDB;
 
--- Tabel Verifikasi Email
-CREATE TABLE email_verifications (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    token_hash VARCHAR(255) NOT NULL COMMENT 'Hash token verifikasi email',
-    expires_at DATETIME NOT NULL COMMENT 'Waktu kedaluwarsa token (30 menit)',
-    is_used BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_email_verifications_token (token_hash),
-    KEY idx_email_verifications_expires (expires_at),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
 -- Tabel Rekening Bank Pengguna
 CREATE TABLE bank_accounts (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

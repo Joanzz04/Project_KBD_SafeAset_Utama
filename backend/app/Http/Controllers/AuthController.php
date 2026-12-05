@@ -127,6 +127,21 @@ class AuthController extends Controller
                 return back()->withErrors(['login' => $message])->withInput();
             }
 
+            if ($user->isAdmin()) {
+                // Admin wajib melewati langkah kedua (TOTP). Jangan login dulu.
+                $request->session()->put([
+                    '2fa.pending_id' => $user->id,
+                    '2fa.pending_at' => time(),
+                ]);
+                $request->session()->regenerate();
+
+                $this->audit->log('ADMIN_2FA_CHALLENGE', null, $user->id, null, null, [
+                    'enrolled' => app(\App\Services\TotpService::class)->isEnrolled($user),
+                ], $request->ip());
+
+                return redirect()->route('two-factor.show');
+            }
+
             $previousAttempts = $user->failed_login_attempts;
             $user->update(['failed_login_attempts' => 0, 'lockout_until' => null]);
 
@@ -293,14 +308,33 @@ class AuthController extends Controller
 
     public function changePassword(Request $request)
     {
-        $request->validate([
+        $user = Auth::user();
+
+        // Sandi sementara (must_change_password) tidak perlu verifikasi sandi lama:
+        // pengguna baru saja memakainya untuk login dan wajib menggantinya.
+        $rules = [
             'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
-        ], [
+        ];
+
+        if (! $user->must_change_password) {
+            $rules['current_password'] = ['required', 'string'];
+        }
+
+        $request->validate($rules, [
             'password.*' => 'Kata sandi wajib kombinasi huruf besar, kecil, angka, simbol.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
         ]);
 
-        $user = Auth::user();
+        if (! $user->must_change_password
+            && ! Hash::check((string) $request->input('current_password'), $user->password_hash)) {
+            $this->audit->log('PASSWORD_CHANGE_FAILED', null, $user->id, null, null, [
+                'reason' => 'wrong_current_password',
+            ], $request->ip());
+
+            return back()->withErrors(['current_password' => 'Kata sandi saat ini salah.']);
+        }
+
         $user->update([
             'password_hash' => Hash::make($request->password),
             'must_change_password' => false,

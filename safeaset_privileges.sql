@@ -20,7 +20,6 @@ CREATE USER IF NOT EXISTS 'safeaset_app'@'localhost'
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.users               TO 'safeaset_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.roles               TO 'safeaset_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.user_roles          TO 'safeaset_app'@'localhost';
-GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.email_verifications TO 'safeaset_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.seller_applications TO 'safeaset_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.bank_accounts       TO 'safeaset_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.uploaded_files      TO 'safeaset_app'@'localhost';
