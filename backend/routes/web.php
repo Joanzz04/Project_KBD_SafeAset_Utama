@@ -116,6 +116,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:s
     Route::get('agents', [AdminAgentController::class, 'index'])->name('agents.index');
     Route::get('agents/create', [AdminAgentController::class, 'create'])->name('agents.create');
     Route::post('agents', [AdminAgentController::class, 'store'])->name('agents.store');
+    Route::delete('agents/{user}', [AdminAgentController::class, 'destroy'])->name('agents.destroy');
 
     // Daftar pengajuan Seller (KYC).
     Route::get('seller-applications', [AdminSellerApplicationController::class, 'index'])->name('seller-applications.index');

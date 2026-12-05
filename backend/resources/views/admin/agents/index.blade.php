@@ -27,25 +27,54 @@
                     <th class="px-6 py-4 font-semibold">Username</th>
                     <th class="px-6 py-4 font-semibold">Email</th>
                     <th class="px-6 py-4 font-semibold">Status Akun</th>
+                    <th class="px-6 py-4 font-semibold">Tugas Aktif</th>
                     <th class="px-6 py-4 font-semibold">Dibuat Pada</th>
+                    <th class="px-6 py-4 font-semibold text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($agents as $a)
+                @php
+                    $agentListings = $agentWorkloads['listings'][$a->id] ?? 0;
+                    $agentTransactions = $agentWorkloads['transactions'][$a->id] ?? 0;
+                @endphp
                 <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
-                    <td class="px-6 py-4">{{ $a->id }}</td>
+                    <td class="px-6 py-4 font-mono text-xs text-gray-500">#{{ $a->id }}</td>
                     <td class="px-6 py-4 font-bold text-navy-dark">{{ $a->username }}</td>
-                    <td class="px-6 py-4 text-gray-600">{{ $a->email }}</td>
+                    <td class="px-6 py-4 text-gray-600">{{ $a->safe_email ?? $a->email }}</td>
                     <td class="px-6 py-4">
                         <span class="bg-green-100 text-green-700 px-2.5 py-1 rounded text-xs font-semibold">{{ $a->status }}</span>
                     </td>
-                    <td class="px-6 py-4 text-gray-500">{{ $a->created_at->format('d M Y') }}</td>
+                    <td class="px-6 py-4 text-xs text-gray-600">
+                        @if($agentListings > 0 || $agentTransactions > 0)
+                            <span>{{ $agentListings }} listing &middot; {{ $agentTransactions }} transaksi</span>
+                        @else
+                            <span class="text-gray-400">Tidak ada</span>
+                        @endif
+                    </td>
+                    <td class="px-6 py-4 text-gray-500">{{ $a->created_at ? $a->created_at->format('d M Y') : '-' }}</td>
+                    <td class="px-6 py-4 text-right whitespace-nowrap">
+                        @if((int) $a->id !== (int) auth()->id())
+                            <button type="button"
+                                    onclick="openDeleteAgentModal(this)"
+                                    data-action="{{ route('admin.agents.destroy', $a) }}"
+                                    data-user-id="{{ $a->id }}"
+                                    data-username="{{ $a->username }}"
+                                    data-listings="{{ $agentListings }}"
+                                    data-transactions="{{ $agentTransactions }}"
+                                    class="inline-flex items-center bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded transition">
+                                <i class="fa-solid fa-trash-can mr-1.5"></i> Hapus Akun
+                            </button>
+                        @else
+                            <span class="text-xs text-gray-400">-</span>
+                        @endif
+                    </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="5" class="px-6 py-10 text-center text-gray-400">
+                    <td colspan="7" class="px-6 py-10 text-center text-gray-400">
                         <i class="fa-solid fa-users-slash text-3xl mb-3"></i>
-                        <p>Belum ada akun Agent yang terdaftar.</p>
+                        <p>Belum ada akun Agent aktif yang terdaftar.</p>
                     </td>
                 </tr>
                 @endforelse
@@ -56,4 +85,6 @@
     <div class="mt-4">
         {{ $agents->links() }}
     </div>
+
+    @include('partials.delete-agent-modal', ['replacementAgents' => $replacementAgents])
 @endsection

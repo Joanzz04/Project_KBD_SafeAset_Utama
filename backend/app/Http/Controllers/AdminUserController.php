@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Property;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AgentAccountService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class AdminUserController extends Controller
 
     private const STATUSES = ['ACTIVE', 'PENDING_EMAIL', 'SUSPENDED'];
 
-    public function index(Request $request)
+    public function index(Request $request, AgentAccountService $agentService)
     {
         abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
 
@@ -92,13 +93,25 @@ class AdminUserController extends Controller
             ->groupBy('roles.role_name')
             ->pluck('total', 'role_name');
 
+        $agentIds = $users->getCollection()
+            ->filter(fn (User $u) => $u->roles->contains(
+                fn ($r) => $r->role_name === 'AGENT' && ($r->pivot->status ?? 'ACTIVE') === 'ACTIVE'
+            ))
+            ->pluck('id')
+            ->all();
+
+        $agentWorkloads = $agentService->workloadsFor($agentIds);
+        $replacementAgents = $agentService->activeAgents();
+
         return view('admin.users.index', [
-            'users'      => $users,
-            'stats'      => $stats,
-            'roleCounts' => $roleCounts,
-            'roles'      => self::ROLES,
-            'statuses'   => self::STATUSES,
-            'filters'    => [
+            'users'             => $users,
+            'stats'             => $stats,
+            'roleCounts'        => $roleCounts,
+            'roles'             => self::ROLES,
+            'statuses'          => self::STATUSES,
+            'agentWorkloads'    => $agentWorkloads,
+            'replacementAgents' => $replacementAgents,
+            'filters'           => [
                 'q'      => $search,
                 'role'   => $role,
                 'status' => $status,

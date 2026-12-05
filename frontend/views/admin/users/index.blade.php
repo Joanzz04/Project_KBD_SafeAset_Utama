@@ -188,6 +188,14 @@
                                 $isRevokedSeller = ! $isActiveSeller && $account->roles->contains(
                                     fn ($r) => $r->role_name === 'SELLER' && ($r->pivot->status ?? null) === 'REVOKED'
                                 );
+                                $isActiveAgent = $account->roles->contains(
+                                    fn ($r) => $r->role_name === 'AGENT' && ($r->pivot->status ?? 'ACTIVE') === 'ACTIVE'
+                                );
+                                $isRevokedAgent = ! $isActiveAgent && $account->roles->contains(
+                                    fn ($r) => $r->role_name === 'AGENT' && ($r->pivot->status ?? null) === 'REVOKED'
+                                );
+                                $agentListings = $agentWorkloads['listings'][$account->id] ?? 0;
+                                $agentTransactions = $agentWorkloads['transactions'][$account->id] ?? 0;
                             @endphp
                             <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
                                 <td class="px-5 py-4 font-mono text-xs text-gray-500">#{{ $account->id }}</td>
@@ -267,6 +275,21 @@
                                     @elseif($isRevokedSeller)
                                         <span class="inline-block bg-gray-100 text-gray-500 px-2.5 py-1 rounded text-xs font-medium">
                                             Seller dicabut
+                                        </span>
+                                    @elseif($isActiveAgent && (int) $account->id !== (int) auth()->id())
+                                        <button type="button"
+                                                onclick="openDeleteAgentModal(this)"
+                                                data-action="{{ route('admin.agents.destroy', $account) }}"
+                                                data-user-id="{{ $account->id }}"
+                                                data-username="{{ $account->username }}"
+                                                data-listings="{{ $agentListings }}"
+                                                data-transactions="{{ $agentTransactions }}"
+                                                class="inline-flex items-center bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded transition">
+                                            <i class="fa-solid fa-trash-can mr-1.5"></i> Hapus Agent
+                                        </button>
+                                    @elseif($isRevokedAgent)
+                                        <span class="inline-block bg-gray-100 text-gray-500 px-2.5 py-1 rounded text-xs font-medium">
+                                            Agent nonaktif
                                         </span>
                                     @else
                                         <span class="text-xs text-gray-400">-</span>
@@ -369,6 +392,8 @@
         modal.classList.remove('flex');
     }
 </script>
+
+@include('partials.delete-agent-modal', ['replacementAgents' => $replacementAgents])
 
 <footer class="bg-navy-dark text-gray-400 text-xs py-6 mt-10 border-t border-gray-700">
     <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between">
