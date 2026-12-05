@@ -125,8 +125,4 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:s
     Route::post('seller-applications/{application}/approve', [AdminSellerApplicationController::class, 'approve'])->name('seller-applications.approve');
     Route::post('seller-applications/{application}/reject', [AdminSellerApplicationController::class, 'reject'])->name('seller-applications.reject');
 
-    // Verifikasi listing properti.
-    Route::get('properties', [PropertyController::class, 'adminIndex'])->name('properties');
-    Route::post('properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
-    Route::post('properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
 });

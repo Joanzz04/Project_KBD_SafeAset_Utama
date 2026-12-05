@@ -27,7 +27,6 @@
         <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
         <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
         <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
         <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
@@ -243,9 +242,6 @@
             </a>
             <a href="{{ route('admin.audit.log') }}" class="bg-[#b58360] hover:bg-[#9a6b4c] text-white text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-clipboard-list mr-1"></i> Buka Audit Log
-            </a>
-            <a href="{{ route('admin.properties') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded transition">
-                <i class="fa-solid fa-house-circle-check mr-1"></i> Verifikasi Properti
             </a>
             <a href="{{ route('admin.agents.index') }}" class="bg-[#1e293b] hover:bg-[#0f172a] text-white text-sm font-semibold px-4 py-2 rounded transition">
                 <i class="fa-solid fa-user-tie mr-1"></i> Kelola Agent

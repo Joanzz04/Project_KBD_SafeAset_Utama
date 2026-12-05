@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Offer;
 use App\Models\Property;
+use App\Models\PropertyPhoto;
 use App\Models\UploadedFile as UploadedFileRecord;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -87,6 +88,8 @@ class PropertyController extends Controller
                 'mimes:pdf,jpg,jpeg,png',
                 'mimetypes:application/pdf,image/jpeg,image/png',
             ],
+            'property_photos'      => ['required', 'array', 'min:1', 'max:5'],
+            'property_photos.*'    => ['file', 'max:5120', 'mimes:jpg,jpeg,png', 'mimetypes:image/jpeg,image/png'],
         ], [
             'title.required'              => 'Judul properti wajib diisi.',
             'title.max'                   => 'Judul maksimal 255 karakter.',
@@ -104,6 +107,14 @@ class PropertyController extends Controller
             'certificate_file.max'        => 'Ukuran file maksimal 5 MB.',
             'certificate_file.mimes'      => 'File harus berupa PDF, JPG, JPEG, atau PNG.',
             'certificate_file.mimetypes'  => 'Tipe file tidak dikenali. Gunakan PDF, JPG, JPEG, atau PNG.',
+            'property_photos.required'    => 'Minimal satu foto properti wajib diunggah.',
+            'property_photos.array'       => 'Data foto properti tidak valid.',
+            'property_photos.min'         => 'Minimal satu foto properti wajib diunggah.',
+            'property_photos.max'         => 'Maksimal 5 foto properti.',
+            'property_photos.*.file'      => 'Setiap item foto harus berupa file.',
+            'property_photos.*.max'       => 'Ukuran foto maksimal 5 MB per file.',
+            'property_photos.*.mimes'     => 'Foto hanya boleh berformat JPG atau PNG.',
+            'property_photos.*.mimetypes' => 'Tipe foto tidak dikenali. Gunakan JPG atau PNG.',
         ]);
 
         // Agent yang dipilih harus agent aktif (cegah memilih user sembarang lewat request manual).
@@ -139,7 +150,7 @@ class PropertyController extends Controller
         }
 
         $file = $request->file('certificate_file');
-        $storedPath = null;
+        $storedPaths = [];
 
         DB::beginTransaction();
 
@@ -149,6 +160,8 @@ class PropertyController extends Controller
             if (! $storedPath) {
                 throw new \RuntimeException('File sertifikat gagal disimpan.');
             }
+
+            $storedPaths[] = $storedPath;
 
             $upload = UploadedFileRecord::create([
                 'file_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
@@ -171,11 +184,32 @@ class PropertyController extends Controller
                 'status'                        => 'PENDING_REVIEW',
             ]);
 
+            foreach ($request->file('property_photos') as $photo) {
+                $photoPath = $photo->store('property_photos', 'local');
+
+                if (! $photoPath) {
+throw new \RuntimeException('Foto properti gagal disimpan.');
+                }
+                $storedPaths[] = $photoPath;
+
+                $photoUpload = UploadedFileRecord::create([
+                    'file_name' => mb_substr(basename($photo->getClientOriginalName()), 0, 255),
+                    'mime_type' => $photo->getMimeType() ?: 'image/jpeg',
+                    'file_size' => (int) $photo->getSize(),
+                    'file_path' => $photoPath,
+                ]);
+
+                PropertyPhoto::create([
+                    'property_id' => $property->id,
+                    'file_id'     => $photoUpload->id,
+                ]);
+            }
+
             DB::commit();
         } catch (QueryException $e) {
             DB::rollBack();
 
-            if ($storedPath) {
+            foreach ($storedPaths as $storedPath) {
                 Storage::disk('local')->delete($storedPath);
             }
 
@@ -196,7 +230,7 @@ class PropertyController extends Controller
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            if ($storedPath) {
+            foreach ($storedPaths as $storedPath) {
                 Storage::disk('local')->delete($storedPath);
             }
 
@@ -223,7 +257,7 @@ class PropertyController extends Controller
 
         return redirect()->route('properties.index')->with(
             'success',
-            'Properti berhasil diajukan. Menunggu verifikasi admin.'
+            'Properti berhasil diajukan. Menunggu verifikasi agent.'
         );
     }
 
@@ -283,109 +317,4 @@ class PropertyController extends Controller
         return Storage::disk('local')->download($file->file_path, $file->file_name);
     }
 
-    /**
-     * Halaman verifikasi properti untuk ADMIN.
-     */
-    public function adminIndex(Request $request)
-    {
-        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
-
-        $properties = Property::with(['seller', 'certificate'])
-            ->orderByRaw("FIELD(status, 'PENDING_REVIEW', 'AVAILABLE', 'RESERVED', 'SOLD', 'REMOVED')")
-            ->orderByDesc('created_at')
-            ->paginate(15);
-
-        $stats = [
-            'pending'   => Property::where('status', 'PENDING_REVIEW')->count(),
-            'available' => Property::where('status', 'AVAILABLE')->count(),
-            'removed'   => Property::where('status', 'REMOVED')->count(),
-            'total'     => Property::count(),
-        ];
-
-        return view('admin.properties', compact('properties', 'stats'));
-    }
-
-    /**
-     * Setujui listing: PENDING_REVIEW -> AVAILABLE.
-     */
-    public function approve(Request $request, Property $property)
-    {
-        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
-
-        if ($property->status !== 'PENDING_REVIEW') {
-            return back()->withErrors([
-                'property' => 'Listing ini sudah diproses.',
-            ]);
-        }
-
-        DB::transaction(function () use ($property, $request) {
-            $locked = Property::whereKey($property->id)->lockForUpdate()->first();
-
-            if (! $locked || $locked->status !== 'PENDING_REVIEW') {
-                abort(409, 'Listing sudah diproses.');
-            }
-
-            $locked->update(['status' => 'AVAILABLE']);
-        });
-
-        $this->audit->log('PROPERTY_APPROVED', null, $request->user()->id, null, [
-            'property_id' => $property->id,
-            'seller_id'   => $property->seller_id,
-            'status'      => 'PENDING_REVIEW',
-        ], [
-            'property_id' => $property->id,
-            'seller_id'   => $property->seller_id,
-            'status'      => 'AVAILABLE',
-        ], $request->ip());
-
-        app(\App\Services\Notifier::class)->listingApproved($property);
-
-        return back()->with('success', 'Properti disetujui dan sekarang tayang.');
-    }
-
-    /**
-     * Tolak listing: PENDING_REVIEW -> REMOVED.
-     */
-    public function reject(Request $request, Property $property)
-    {
-        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
-
-        $validated = $request->validate([
-            'review_note' => ['required', 'string', 'max:500'],
-        ], [
-            'review_note.required' => 'Alasan penolakan wajib diisi.',
-            'review_note.max'      => 'Alasan maksimal 500 karakter.',
-        ]);
-
-        if ($property->status !== 'PENDING_REVIEW') {
-            return back()->withErrors([
-                'property' => 'Listing ini sudah diproses.',
-            ]);
-        }
-
-        DB::transaction(function () use ($property) {
-            $locked = Property::whereKey($property->id)->lockForUpdate()->first();
-
-            if (! $locked || $locked->status !== 'PENDING_REVIEW') {
-                abort(409, 'Listing sudah diproses.');
-            }
-
-            $locked->update(['status' => 'REMOVED']);
-        });
-
-        $this->audit->log('PROPERTY_REJECTED', null, $request->user()->id, null, [
-            'property_id' => $property->id,
-            'seller_id'   => $property->seller_id,
-            'status'      => 'PENDING_REVIEW',
-        ], [
-            'property_id' => $property->id,
-            'seller_id'   => $property->seller_id,
-            'status'      => 'REMOVED',
-            'review_note' => $validated['review_note'],
-        ], $request->ip());
-
-        app(\App\Services\Notifier::class)->listingRejected($property, $validated['review_note']);
-
-        return back()->with('success', 'Properti ditolak dan tidak tayang.');
-    }
 }

@@ -255,7 +255,6 @@ class AdminNavigationTest extends TestCase
             route('admin.audit.log'),
             route('admin.agents.index'),
             route('admin.agents.create'),
-            route('admin.properties'),
             route('admin.seller-applications.index'),
             route('admin.seller-applications.show', $this->application),
             route('profile'),
@@ -275,12 +274,7 @@ class AdminNavigationTest extends TestCase
             $this->assertStringNotContainsString('Kembali ke Beranda', $html, "Unexpected 'Kembali ke Beranda' at {$url}");
         }
 
-        // Verify property show back button points to admin.properties for admin
-        $this->actingAs($this->admin)
-            ->get(route('properties.show', $this->property))
-            ->assertOk()
-            ->assertSee('Kembali ke Verifikasi Properti')
-            ->assertSee(route('admin.properties'));
+
     }
 
     public function test_agent_still_sees_beranda_link(): void

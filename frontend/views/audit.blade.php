@@ -25,7 +25,6 @@
         <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
         <a href="{{ route('admin.audit.log') }}" class="text-white border-b-2 border-[#b58360] pb-1">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
         <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
         @auth
             <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>

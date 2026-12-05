@@ -53,6 +53,12 @@ class Property extends Model
         return $this->belongsTo(User::class, 'agent_id');
     }
 
+    // Relasi ke foto properti (1 properti : N foto)
+    public function photos()
+    {
+        return $this->hasMany(PropertyPhoto::class, 'property_id');
+    }
+
     public function scopeAvailable($query)
     {
         return $query->where('status', 'AVAILABLE');

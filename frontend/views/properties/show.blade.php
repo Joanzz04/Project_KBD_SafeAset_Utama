@@ -23,7 +23,6 @@
     <div class="flex items-center space-x-6 text-sm">
         @if(auth()->check() && auth()->user()->isAdmin())
             <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-            <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
             <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
             <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
             @include('partials.notification-bell')
@@ -60,8 +59,8 @@
 <main class="max-w-5xl mx-auto px-6 py-10">
 
     @if(auth()->check() && auth()->user()->isAdmin())
-        <a href="{{ route('admin.properties') }}" class="text-sm text-gray-500 hover:text-[#9a6b4c]">
-            <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Verifikasi Properti
+        <a href="{{ route('admin.dashboard') }}" class="text-sm text-gray-500 hover:text-[#9a6b4c]">
+            <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Dashboard
         </a>
     @else
         <a href="{{ route('home') }}" class="text-sm text-gray-500 hover:text-[#9a6b4c]">

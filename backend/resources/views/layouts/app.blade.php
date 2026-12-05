@@ -41,7 +41,6 @@
                     <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Daftar Akun</a>
                     <a href="{{ route('admin.audit.log') }}" class="{{ request()->routeIs('admin.audit.log') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Audit Log</a>
                     <a href="{{ route('admin.agents.index') }}" class="{{ request()->routeIs('admin.agents.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Kelola Agent</a>
-                    <a href="{{ route('admin.properties') }}" class="{{ request()->routeIs('admin.properties*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Verifikasi Properti</a>
                     <a href="{{ route('admin.seller-applications.index') }}" class="{{ request()->routeIs('admin.seller-applications.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Verifikasi Seller</a>
                     <span class="text-xs bg-[#9a6b4c] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
                 <!-- Menu Khusus Agent -->

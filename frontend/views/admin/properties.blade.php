@@ -25,7 +25,6 @@
         <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
         <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
         <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('admin.properties') }}" class="text-white border-b-2 border-[#b58360] pb-1">Verifikasi Properti</a>
         <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
         <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
@@ -146,23 +145,7 @@
 
                                     @if($property->status === 'PENDING_REVIEW')
                                         <div class="mt-3 space-y-2">
-                                            <form action="{{ route('admin.properties.approve', $property) }}" method="POST"
-                                                  onsubmit="return confirm('Setujui properti ini dan tayangkan?')">
-                                                @csrf
-                                                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-1.5 rounded transition">
-                                                    <i class="fa-solid fa-check mr-1"></i> Setujui
-                                                </button>
-                                            </form>
-                                            <form action="{{ route('admin.properties.reject', $property) }}" method="POST"
-                                                  onsubmit="return confirm('Tolak properti ini?')">
-                                                @csrf
-                                                <input type="text" name="review_note" maxlength="500" required
-                                                       placeholder="Alasan penolakan..."
-                                                       class="w-full border border-gray-300 rounded px-2 py-1.5 text-xs mb-1 focus:outline-none focus:ring-2 focus:ring-red-300">
-                                                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1.5 rounded transition">
-                                                    <i class="fa-solid fa-xmark mr-1"></i> Tolak
-                                                </button>
-                                            </form>
+                                            @csrf
                                         </div>
                                     @endif
                                 </td>
