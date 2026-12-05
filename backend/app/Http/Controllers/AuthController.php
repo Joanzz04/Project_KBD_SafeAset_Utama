@@ -127,21 +127,6 @@ class AuthController extends Controller
                 return back()->withErrors(['login' => $message])->withInput();
             }
 
-            if ($user->isAdmin()) {
-                // Admin wajib melewati langkah kedua (TOTP). Jangan login dulu.
-                $request->session()->put([
-                    '2fa.pending_id' => $user->id,
-                    '2fa.pending_at' => time(),
-                ]);
-                $request->session()->regenerate();
-
-                $this->audit->log('ADMIN_2FA_CHALLENGE', null, $user->id, null, null, [
-                    'enrolled' => app(\App\Services\TotpService::class)->isEnrolled($user),
-                ], $request->ip());
-
-                return redirect()->route('two-factor.show');
-            }
-
             $previousAttempts = $user->failed_login_attempts;
             $user->update(['failed_login_attempts' => 0, 'lockout_until' => null]);
 

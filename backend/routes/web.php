@@ -15,7 +15,6 @@ use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\SellerApplicationController;
 use App\Http\Controllers\TransactionController;
-use App\Http\Controllers\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
@@ -25,13 +24,6 @@ Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.submit');
-
-// Langkah kedua login admin: kode TOTP. Belum login, hanya sesi "pending" di server.
-Route::get('/two-factor', [TwoFactorController::class, 'show'])->name('two-factor.show');
-Route::post('/two-factor', [TwoFactorController::class, 'verify'])
-    ->middleware('throttle:two-factor')
-    ->name('two-factor.verify');
-Route::post('/two-factor/cancel', [TwoFactorController::class, 'cancel'])->name('two-factor.cancel');
 
 // Permintaan reset kata sandi dari halaman login; diputuskan admin.
 Route::post('/password-reset-request', [PasswordResetRequestController::class, 'store'])
