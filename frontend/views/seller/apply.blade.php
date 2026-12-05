@@ -30,7 +30,6 @@
             <a href="{{ route('profile') }}" class="text-sm text-gray-300 hover:text-white transition">
                 <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Profil
             </a>
-            @include('partials.notification-bell')
             <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
@@ -129,10 +128,13 @@
                                 <input type="text" id="bank_search" autocomplete="off" placeholder="-- Ketik atau Pilih Bank --"
                                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b58360] bg-white cursor-text">
                                 
+                                <!-- Pesan Error Validasi Frontend -->
+                                <p id="bank_error_msg" class="text-xs text-red-600 mt-1 hidden">Nama bank tidak ada di dalam daftar.</p>
+
                                 <!-- Input Hidden untuk dikirim ke Laravel -->
                                 <input type="hidden" name="bank_name" id="bank_name_value" value="{{ old('bank_name') }}">
 
-                                <!-- Dropdown Custom (Warna Putih) -->
+                                <!-- Dropdown Custom -->
                                 <div id="bank_dropdown" class="hidden absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded shadow-lg max-h-60 overflow-y-auto">
                                     <!-- List Bank akan di-generate via JS -->
                                 </div>
@@ -168,9 +170,10 @@
         &copy; 2026 SafeAsset Protocol. All rights reserved.
     </footer>
 
-    <!-- SCRIPT CUSTOM DROPDOWN (TANPA LIBRARY) -->
+    <!-- SCRIPT CUSTOM DROPDOWN & VALIDASI -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Daftar Bank
             const bankList = [
                 "BRI (Bank Rakyat Indonesia)",
                 "Bank Mandiri",
@@ -184,18 +187,21 @@
                 "Allo Bank"
             ];
 
+            // Elemen DOM
             const searchInput = document.getElementById('bank_search');
             const hiddenInput = document.getElementById('bank_name_value');
             const dropdown = document.getElementById('bank_dropdown');
+            const errorMsg = document.getElementById('bank_error_msg');
+            const form = document.querySelector('form');
 
-            // Jika ada old value (misal habis gagal validasi), set ke input
+            // Set nilai awal jika ada old value
             if(hiddenInput.value) {
                 searchInput.value = hiddenInput.value;
             }
 
-            // Fungsi untuk menampilkan list
+            // Fungsi Render Dropdown
             function renderDropdown(filterText = '') {
-                dropdown.innerHTML = ''; // Kosongkan dulu
+                dropdown.innerHTML = '';
                 const filtered = bankList.filter(bank => bank.toLowerCase().includes(filterText.toLowerCase()));
 
                 if (filtered.length === 0) {
@@ -208,11 +214,12 @@
                     div.className = 'px-4 py-2 cursor-pointer text-sm text-gray-700 hover:bg-gray-100';
                     div.textContent = bank;
                     
-                    // Jika diklik, masukkan ke input dan tutup dropdown
                     div.addEventListener('click', function() {
                         searchInput.value = bank;
                         hiddenInput.value = bank;
                         dropdown.classList.add('hidden');
+                        errorMsg.classList.add('hidden'); 
+                        searchInput.classList.remove('border-red-500'); 
                     });
 
                     dropdown.appendChild(div);
@@ -221,21 +228,32 @@
                 dropdown.classList.remove('hidden');
             }
 
-            // Saat input diketik
+            // Event saat mengetik
             searchInput.addEventListener('input', function() {
-                hiddenInput.value = this.value; // Simpan sementara ke hidden input
+                hiddenInput.value = this.value; 
                 renderDropdown(this.value);
             });
 
-            // Saat input diklik (munculkan semua bank)
+            // Event saat input diklik
             searchInput.addEventListener('focus', function() {
                 renderDropdown(this.value);
             });
 
-            // Sembunyikan dropdown jika klik di luar area
+            // Tutup dropdown jika klik di luar
             document.addEventListener('click', function(e) {
                 if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
                     dropdown.classList.add('hidden');
+                }
+            });
+
+            // VALIDASI SAAT FORM DISUBMIT
+            form.addEventListener('submit', function(e) {
+                if (!bankList.includes(searchInput.value)) {
+                    e.preventDefault(); // Cegah form terkirim
+                    
+                    errorMsg.classList.remove('hidden');
+                    searchInput.classList.add('border-red-500');
+                    searchInput.focus();
                 }
             });
         });
