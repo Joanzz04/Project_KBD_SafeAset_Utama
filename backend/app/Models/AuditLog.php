@@ -154,7 +154,8 @@ class AuditLog extends Model
     {
         return match (strtoupper($value)) {
             'ACTIVE'        => 'Aktif',
-            'PENDING_EMAIL' => 'Menunggu verifikasi email',
+            'PENDING_EMAIL' => 'Menunggu persetujuan admin',
+            'PENDING_APPROVAL' => 'Menunggu persetujuan admin',
             'SUSPENDED'     => 'Ditangguhkan',
             'PENDING'       => 'Menunggu review',
             'APPROVED'      => 'Disetujui',

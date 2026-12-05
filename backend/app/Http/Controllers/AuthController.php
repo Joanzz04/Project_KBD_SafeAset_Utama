@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\EmailVerification;
 use App\Models\Property;
 use App\Models\Role;
 use App\Models\User;
@@ -13,8 +12,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -113,13 +110,21 @@ class AuthController extends Controller
             if ($user->status === 'PENDING_EMAIL') {
                 $user->update(['failed_login_attempts' => 0, 'lockout_until' => null]);
 
-                $this->audit->log('LOGIN_BLOCKED_UNVERIFIED', null, $user->id, null, null, [
-                    'status' => 'PENDING_EMAIL',
+                $roleStatus = DB::table('user_roles')
+                    ->where('user_id', $user->id)
+                    ->orderBy('id')
+                    ->value('status');
+
+                $message = $roleStatus === 'REVOKED'
+                    ? 'Pendaftaran akun Anda ditolak. Hubungi admin untuk informasi lebih lanjut.'
+                    : 'Pendaftaran akun Anda sedang ditinjau admin. Coba lagi setelah disetujui.';
+
+                $this->audit->log('LOGIN_BLOCKED_PENDING_APPROVAL', null, $user->id, null, null, [
+                    'status'      => 'PENDING_EMAIL',
+                    'role_status' => $roleStatus,
                 ], $request->ip());
 
-                return back()->withErrors([
-                    'login' => 'Akun belum aktif. Cek email verifikasi atau kirim ulang link.',
-                ])->withInput();
+                return back()->withErrors(['login' => $message])->withInput();
             }
 
             $previousAttempts = $user->failed_login_attempts;
@@ -218,37 +223,26 @@ class AuthController extends Controller
 
             $roleBuyer = Role::where('role_name', 'BUYER')->first();
             if ($roleBuyer) {
-                // Satu user hanya punya satu role. updateOrInsert membuat
-                // operasi idempoten tanpa melanggar unique(user_id).
+                // Satu user hanya punya satu role. Status PENDING berarti hak
+                // akses belum diberikan; admin yang mengaktifkannya.
                 DB::table('user_roles')->updateOrInsert(
                     ['user_id' => $user->id],
-                    ['role_id' => $roleBuyer->id, 'status' => 'ACTIVE']
+                    ['role_id' => $roleBuyer->id, 'status' => 'PENDING']
                 );
             }
 
-            $verificationToken = $this->issueVerificationToken($user);
-
             DB::commit();
-
-            try {
-                $this->sendVerificationMail($user, $verificationToken);
-            } catch (\Throwable $e) {
-                Log::error('Email verifikasi gagal dikirim', [
-                    'user_id' => $user->id,
-                    'error'   => $e->getMessage(),
-                ]);
-            }
 
             $this->audit->log('REGISTER', null, $user->id, 'BUYER', null, [
                 'username' => $user->username,
                 'email'    => strtolower(trim($request->email)),
                 'role'     => 'BUYER',
-                'status'   => 'PENDING_EMAIL',
+                'status'   => 'PENDING_APPROVAL',
             ], $request->ip());
 
             return redirect()->route('auth.form')->with(
                 'success',
-                'Pendaftaran berhasil. Cek email untuk link verifikasi (berlaku 30 menit).'
+                'Pendaftaran berhasil. Akun akan aktif setelah disetujui admin.'
             );
         } catch (\Exception $e) {
             DB::rollBack();
@@ -258,117 +252,6 @@ class AuthController extends Controller
                 'register' => 'Terjadi kesalahan saat mendaftar. Silakan coba lagi.',
             ])->withInput();
         }
-    }
-
-    // 4b. Terbitkan token verifikasi. Token mentah hanya dikirim via email;
-    // database hanya menyimpan hash SHA-256.
-    private function issueVerificationToken(User $user): string
-    {
-        EmailVerification::where('user_id', $user->id)
-            ->where('is_used', false)
-            ->update(['is_used' => true]);
-
-        $token = Str::random(64);
-
-        EmailVerification::create([
-            'user_id'    => $user->id,
-            'token_hash' => hash('sha256', $token),
-            'expires_at' => now()->addMinutes(30),
-            'is_used'    => false,
-            'created_at' => now(),
-        ]);
-
-        return $token;
-    }
-
-    private function sendVerificationMail(User $user, string $token): void
-    {
-        $url = route('email.verify', ['token' => $token]);
-
-        Mail::raw(
-            "Halo {$user->username},\n\n" .
-            "Verifikasi akun SafeAset Anda dengan membuka link berikut:\n{$url}\n\n" .
-            "Link berlaku 30 menit. Abaikan email ini jika Anda tidak mendaftar.",
-            function ($message) use ($user) {
-                $message->to($user->email)->subject('Verifikasi Email SafeAset');
-            }
-        );
-    }
-
-    // 4c. Verifikasi email dari link
-    public function verifyEmail(string $token)
-    {
-        $record = EmailVerification::where('token_hash', hash('sha256', $token))
-            ->where('is_used', false)
-            ->where('expires_at', '>', now())
-            ->first();
-
-        if (! $record) {
-            return redirect()->route('auth.form')->withErrors([
-                'login' => 'Link verifikasi tidak valid atau sudah kedaluwarsa.',
-            ]);
-        }
-
-        $user = User::find($record->user_id);
-
-        if (! $user) {
-            return redirect()->route('auth.form')->withErrors([
-                'login' => 'Akun untuk link verifikasi ini tidak ditemukan.',
-            ]);
-        }
-
-        DB::transaction(function () use ($record, $user) {
-            $record->update(['is_used' => true]);
-
-            if ($user->status === 'PENDING_EMAIL') {
-                $user->update(['status' => 'ACTIVE']);
-            }
-        });
-
-        $this->audit->log('EMAIL_VERIFIED', null, $user->id, null, [
-            'status' => 'PENDING_EMAIL',
-        ], [
-            'status' => 'ACTIVE',
-        ], request()->ip());
-
-        return redirect()->route('auth.form')->with(
-            'success',
-            'Email berhasil diverifikasi. Silakan login.'
-        );
-    }
-
-    // 4d. Kirim ulang link verifikasi. Respons selalu generik agar tidak
-    // membocorkan apakah email terdaftar.
-    public function resendVerification(Request $request)
-    {
-        $request->validate([
-            'email' => ['required', 'email', 'max:255'],
-        ]);
-
-        $emailHash = hash('sha256', strtolower(trim($request->email)));
-        $user = User::where('email_hash', $emailHash)->first();
-
-        if ($user && $user->status === 'PENDING_EMAIL') {
-            $token = $this->issueVerificationToken($user);
-
-            try {
-                $this->sendVerificationMail($user, $token);
-            } catch (\Throwable $e) {
-                Log::error('Email verifikasi gagal dikirim ulang', [
-                    'user_id' => $user->id,
-                    'error'   => $e->getMessage(),
-                ]);
-            }
-
-            $this->audit->log('RESEND_VERIFICATION', null, $user->id, null, null, [
-                'email' => strtolower(trim($request->email)),
-            ], $request->ip());
-        }
-
-        return back()->with(
-            'success',
-            'Jika email terdaftar dan belum aktif, link verifikasi sudah dikirim.'
-        );
     }
 
     // 5. Proses Logout

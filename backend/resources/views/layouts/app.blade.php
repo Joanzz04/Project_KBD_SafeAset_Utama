@@ -36,6 +36,7 @@
                 <!-- Menu Khusus Admin -->
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard</a>
+                    <a href="{{ route('admin.account-requests.index') }}" class="{{ request()->routeIs('admin.account-requests.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Pengajuan Akun</a>
                     <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Daftar Akun</a>
                     <a href="{{ route('admin.audit.log') }}" class="{{ request()->routeIs('admin.audit.log') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Audit Log</a>
                     <a href="{{ route('admin.agents.index') }}" class="{{ request()->routeIs('admin.agents.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Kelola Agent</a>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAccountRequestController;
 use App\Http\Controllers\AdminAgentController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
@@ -21,8 +22,6 @@ Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.submit');
-Route::get('/email/verify/{token}', [AuthController::class, 'verifyEmail'])->name('email.verify');
-Route::post('/email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:verify-resend')->name('email.resend');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Rute untuk pengguna yang sudah login.
@@ -90,6 +89,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
 // ==========================================
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Pengajuan akun hasil registrasi (persetujuan manual admin).
+    Route::get('account-requests', [AdminAccountRequestController::class, 'index'])->name('account-requests.index');
+    Route::post('account-requests/{user}/approve', [AdminAccountRequestController::class, 'approve'])->middleware('throttle:account-review')->name('account-requests.approve');
+    Route::post('account-requests/{user}/reject', [AdminAccountRequestController::class, 'reject'])->middleware('throttle:account-review')->name('account-requests.reject');
 
     Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
     Route::post('users/{user}/revoke-seller', [AdminUserController::class, 'revokeSeller'])->name('users.revoke-seller');

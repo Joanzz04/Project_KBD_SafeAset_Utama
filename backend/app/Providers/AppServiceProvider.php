@@ -57,11 +57,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perHour(5)->by($request->ip());
         });
 
-        // Resend verifikasi: maksimal 3 per jam per IP+email.
-        RateLimiter::for('verify-resend', function (Request $request) {
-            $email = Str::lower((string) $request->input('email'));
-
-            return Limit::perHour(3)->by($request->ip() . '|' . $email);
+        // Keputusan admin atas pengajuan akun: batasi klik berulang.
+        RateLimiter::for('account-review', function (Request $request) {
+            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
 
         // Pengajuan seller: maksimal 3 per hari per akun.

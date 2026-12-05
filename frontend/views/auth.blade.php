@@ -79,20 +79,6 @@
                 </button>
             </form>
 
-            <!-- Kirim ulang link verifikasi email -->
-            <div class="mt-4 pt-4 border-t border-gray-100">
-                <p class="text-[11px] text-gray-500 mb-2">Belum menerima email verifikasi?</p>
-                <form method="POST" action="{{ route('email.resend') }}" class="flex gap-2">
-                    @csrf
-                    <input type="email" name="email" value="{{ old('email') }}" required
-                           class="flex-1 px-3 py-2 border border-gray-300 rounded text-xs focus:outline-none focus:border-[#9a6b4c]"
-                           placeholder="Email terdaftar">
-                    <button type="submit" class="bg-[#0f172a] text-white px-3 py-2 rounded text-xs font-semibold">
-                        Kirim ulang
-                    </button>
-                </form>
-            </div>
-
             <!-- 2. FORM DAFTAR AKUN BARU (OTOMATIS BUYER) -->
             <form id="form-register" method="POST" action="{{ route('register.submit') }}" class="space-y-3 hidden">
                 @csrf
