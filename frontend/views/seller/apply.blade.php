@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" href="{{ asset('assets/images/logo_web.png') }}?v=2">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
     <style>
         .bg-navy { background-color: #1e293b; }
         .bg-navy-dark { background-color: #0f172a; }
@@ -121,10 +122,20 @@
                                 Rekening harus <b>atas nama yang sama dengan nama di KTP</b>. Pengajuan dengan nama berbeda akan ditolak.
                             </div>
 
-                            <div>
-                                <label for="bank_name" class="block text-sm font-medium mb-1">Nama bank</label>
-                                <input id="bank_name" name="bank_name" type="text" value="{{ old('bank_name') }}" required
-                                       class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b58360]">
+                            <div class="relative">
+                                <label for="bank_search" class="block text-sm font-medium mb-1">Nama bank</label>
+                                
+                                <!-- Input Pencarian -->
+                                <input type="text" id="bank_search" autocomplete="off" placeholder="-- Ketik atau Pilih Bank --"
+                                       class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b58360] bg-white cursor-text">
+                                
+                                <!-- Input Hidden untuk dikirim ke Laravel -->
+                                <input type="hidden" name="bank_name" id="bank_name_value" value="{{ old('bank_name') }}">
+
+                                <!-- Dropdown Custom (Warna Putih) -->
+                                <div id="bank_dropdown" class="hidden absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded shadow-lg max-h-60 overflow-y-auto">
+                                    <!-- List Bank akan di-generate via JS -->
+                                </div>
                                 @error('bank_name') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                             </div>
 
@@ -156,5 +167,78 @@
     <footer class="bg-navy-dark text-gray-400 text-center py-4 text-xs">
         &copy; 2026 SafeAsset Protocol. All rights reserved.
     </footer>
+
+    <!-- SCRIPT CUSTOM DROPDOWN (TANPA LIBRARY) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const bankList = [
+                "BRI (Bank Rakyat Indonesia)",
+                "Bank Mandiri",
+                "BNI (Bank Negara Indonesia)",
+                "BTN (Bank Tabungan Negara)",
+                "BCA (Bank Central Asia)",
+                "Bank CIMB Niaga",
+                "Bank Danamon",
+                "Bank Permata",
+                "Bank Mega",
+                "Allo Bank"
+            ];
+
+            const searchInput = document.getElementById('bank_search');
+            const hiddenInput = document.getElementById('bank_name_value');
+            const dropdown = document.getElementById('bank_dropdown');
+
+            // Jika ada old value (misal habis gagal validasi), set ke input
+            if(hiddenInput.value) {
+                searchInput.value = hiddenInput.value;
+            }
+
+            // Fungsi untuk menampilkan list
+            function renderDropdown(filterText = '') {
+                dropdown.innerHTML = ''; // Kosongkan dulu
+                const filtered = bankList.filter(bank => bank.toLowerCase().includes(filterText.toLowerCase()));
+
+                if (filtered.length === 0) {
+                    dropdown.classList.add('hidden');
+                    return;
+                }
+
+                filtered.forEach(bank => {
+                    const div = document.createElement('div');
+                    div.className = 'px-4 py-2 cursor-pointer text-sm text-gray-700 hover:bg-gray-100';
+                    div.textContent = bank;
+                    
+                    // Jika diklik, masukkan ke input dan tutup dropdown
+                    div.addEventListener('click', function() {
+                        searchInput.value = bank;
+                        hiddenInput.value = bank;
+                        dropdown.classList.add('hidden');
+                    });
+
+                    dropdown.appendChild(div);
+                });
+
+                dropdown.classList.remove('hidden');
+            }
+
+            // Saat input diketik
+            searchInput.addEventListener('input', function() {
+                hiddenInput.value = this.value; // Simpan sementara ke hidden input
+                renderDropdown(this.value);
+            });
+
+            // Saat input diklik (munculkan semua bank)
+            searchInput.addEventListener('focus', function() {
+                renderDropdown(this.value);
+            });
+
+            // Sembunyikan dropdown jika klik di luar area
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        });
+    </script>
 </body>
 </html>

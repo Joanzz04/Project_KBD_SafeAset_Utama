@@ -1,4 +1,4 @@
--- =============================================================================
+SET FOREIGN_KEY_CHECKS = 0;-- =============================================================================
 -- SKRIP PEMBUATAN DATABASE DAN SKEMA SAFEASET v1.1 (BERSIH)
 -- Digunakan untuk MySQL 8.0+ / MariaDB di Laragon
 -- =============================================================================
@@ -54,27 +54,6 @@ CREATE TABLE user_roles (
     UNIQUE KEY uq_user_roles_user (user_id)
 ) ENGINE=InnoDB;
 
--- Tabel Pengajuan Menjadi Seller
-CREATE TABLE seller_applications (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    status ENUM('PENDING', 'APPROVED', 'REJECTED') DEFAULT 'PENDING',
-    rejection_reason TEXT NULL COMMENT 'Alasan penolakan admin (KYC)',
-    note TEXT NULL COMMENT 'Alasan/catatan dari pemohon (legacy)',
-    review_note TEXT NULL COMMENT 'Alasan keputusan admin',
-    reviewed_by BIGINT NULL,
-    reviewed_at DATETIME NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    pending_user_id BIGINT GENERATED ALWAYS AS (
-        CASE WHEN status = 'PENDING' THEN user_id ELSE NULL END
-    ) STORED,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
-    UNIQUE KEY uq_seller_app_pending (pending_user_id),
-    KEY idx_seller_app_user (user_id),
-    KEY idx_seller_app_status_created (status, created_at)
-) ENGINE=InnoDB;
 
 -- Tabel Rekening Bank Pengguna
 CREATE TABLE bank_accounts (
@@ -250,8 +229,3 @@ CREATE TABLE IF NOT EXISTS `cache` (
     KEY `cache_expiration_index` (`expiration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE `users`
-DROP INDEX `email`,
-MODIFY `email` TEXT NOT NULL,
-MODIFY `phone` TEXT NOT NULL,
-ADD COLUMN `email_hash` VARCHAR(64) NULL UNIQUE AFTER `email`;

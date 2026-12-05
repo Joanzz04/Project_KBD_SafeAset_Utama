@@ -13,7 +13,7 @@ return new class extends Migration
         }
 
         Schema::table('users', function (Blueprint $table) {
-            $table->boolean('must_change_password')->default(false)->after('status');
+            $table->boolean('must_change_password')->default(false);
         });
     }
 
