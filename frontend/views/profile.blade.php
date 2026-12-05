@@ -37,6 +37,12 @@
                     <a href="{{ route('agent.dashboard') }}" class="text-sm text-[#e2dacb] hover:text-white font-semibold transition">
                         <i class="fa-solid fa-gauge-high mr-1"></i> Dashboard Agent
                     </a>
+                @elseif(auth()->user()->isSeller())
+                    <a href="{{ route('offers.received') }}" class="text-sm text-gray-300 hover:text-white transition">Penawaran Masuk</a>
+                    <a href="{{ route('transactions.index') }}" class="text-sm text-gray-300 hover:text-white transition">Transaksi</a>
+                @elseif(auth()->user()->hasRole('BUYER'))
+                    <a href="{{ route('offers.mine') }}" class="text-sm text-gray-300 hover:text-white transition">Penawaran Saya</a>
+                    <a href="{{ route('transactions.index') }}" class="text-sm text-gray-300 hover:text-white transition">Transaksi</a>
                 @endif
             @endauth
             @if(! auth()->check() || ! auth()->user()->isAdmin())
@@ -44,6 +50,8 @@
                     <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Beranda
                 </a>
             @endif
+
+            @include('partials.notification-bell')
             <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>

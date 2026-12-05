@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaksi - SafeAsset</title>
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/logo_web.png') }}?v=2">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .bg-navy { background-color: #1e293b; }
+        .bg-navy-dark { background-color: #0f172a; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col justify-between">
+
+    @include('partials.app-nav')
+
+    @if(session('success'))
+        <div class="bg-green-600 text-white text-center py-2.5 text-sm font-medium">{{ session('success') }}</div>
+    @endif
+    @if(session('error') || $errors->any())
+        <div class="bg-red-600 text-white text-center py-2.5 text-sm font-medium">{{ session('error') ?: $errors->first() }}</div>
+    @endif
+
+    @php
+        $trxBadge = [
+            'AWAITING_ESCROW' => ['Menunggu Pembayaran Escrow', 'bg-amber-100 text-amber-800'],
+            'ESCROW_FUNDED'   => ['Dana Escrow Masuk', 'bg-blue-100 text-blue-800'],
+            'IN_VERIFICATION' => ['Dalam Verifikasi', 'bg-indigo-100 text-indigo-800'],
+            'COMPLETED'       => ['Selesai', 'bg-green-100 text-green-800'],
+            'CANCELLED'       => ['Dibatalkan', 'bg-gray-100 text-gray-700'],
+            'DISPUTED'        => ['Sengketa', 'bg-red-100 text-red-800'],
+        ];
+    @endphp
+
+    <main class="max-w-4xl w-full mx-auto px-6 py-10">
+        <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+            <div class="bg-navy text-white p-6">
+                <h1 class="text-xl font-bold">Transaksi</h1>
+                <p class="text-sm text-gray-300 mt-1">Transaksi yang dimulai setelah tawaran diterima.</p>
+            </div>
+
+            <div>
+                @forelse($transactions as $t)
+                    @php
+                        $b = $trxBadge[$t->status] ?? [$t->status, 'bg-gray-100 text-gray-700'];
+                        $isBuyer = (int) $t->buyer_id === (int) auth()->id();
+                    @endphp
+                    <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="font-bold text-gray-900">{{ $t->property?->title ?? 'Listing' }}</p>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                Anda sebagai <b>{{ $isBuyer ? 'Pembeli' : 'Penjual' }}</b>
+                                &middot; {{ $isBuyer ? 'Penjual' : 'Pembeli' }}: {{ $isBuyer ? $t->seller?->username : $t->buyer?->username }}
+                                &middot; Agent: {{ $t->agent?->username ?? '-' }}
+                            </p>
+                            <p class="text-sm mt-1">Nilai transaksi: <b class="text-[#9a6b4c]">Rp {{ number_format((float) $t->agreed_price, 0, ',', '.') }}</b></p>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Dimulai {{ $t->created_at->locale('id')->diffForHumans() }}</p>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded {{ $b[1] }} self-start sm:self-center">{{ $b[0] }}</span>
+                    </div>
+                @empty
+                    <p class="px-6 py-12 text-center text-sm text-gray-500">Belum ada transaksi.</p>
+                @endforelse
+            </div>
+
+            @if($transactions->hasPages())
+                <div class="p-4">{{ $transactions->links() }}</div>
+            @endif
+        </div>
+    </main>
+
+    <footer class="bg-navy-dark text-gray-400 text-center py-4 text-xs">
+        &copy; 2026 SafeAsset Protocol. All rights reserved.
+    </footer>
+</body>
+</html>

@@ -24,6 +24,7 @@
         <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('properties.index') }}" class="text-gray-300 hover:text-white transition">Listing Saya</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
+        @include('partials.notification-bell')
         <form action="{{ route('logout') }}" method="POST" class="inline">
             @csrf
             <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
@@ -63,6 +64,25 @@
             <input type="text" id="title" name="title" value="{{ old('title') }}" maxlength="255" required
                    class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#b58360]"
                    placeholder="Contoh: Rumah 2 Lantai Dekat Alun-Alun Cilacap">
+        </div>
+
+        <div>
+            <label for="agent_id" class="block text-sm font-semibold text-gray-700 mb-1">Pilih Agent <span class="text-red-500">*</span></label>
+            @if($agents->isEmpty())
+                <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
+                    Belum ada agent aktif. Silakan hubungi admin untuk menambahkan agent.
+                </p>
+            @else
+                <select id="agent_id" name="agent_id" required
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#b58360]">
+                    <option value="" disabled {{ old('agent_id') ? '' : 'selected' }}>-- Pilih agent penanggung jawab --</option>
+                    @foreach($agents as $agent)
+                        <option value="{{ $agent->id }}" {{ (string) old('agent_id') === (string) $agent->id ? 'selected' : '' }}>{{ $agent->username }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-gray-400 mt-1">Agent yang Anda pilih akan memverifikasi listing ini dan mendampingi transaksinya.</p>
+            @endif
+            @error('agent_id') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

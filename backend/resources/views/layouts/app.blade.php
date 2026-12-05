@@ -54,6 +54,7 @@
                     <span>Profil Saya</span>
                 </a>
 
+                @include('partials.notification-bell')
                 <form action="{{ route('logout') }}" method="POST" class="inline">
                     @csrf
                     <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>

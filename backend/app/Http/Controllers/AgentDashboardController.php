@@ -13,7 +13,10 @@ class AgentDashboardController extends Controller
     {
         $user = Auth::user();
 
-        $pendingCount = Property::where('status', 'PENDING_REVIEW')->count();
+        // Hanya listing yang dipilihkan seller kepada agent ini.
+        $pendingCount = Property::where('status', 'PENDING_REVIEW')
+            ->where('agent_id', $user->id)
+            ->count();
         $myTransactions = DB::table('transactions')
             ->where('agent_id', $user->id)
             ->count();
@@ -24,6 +27,7 @@ class AgentDashboardController extends Controller
     public function listings()
     {
         $properties = Property::where('status', 'PENDING_REVIEW')
+            ->where('agent_id', Auth::id())
             ->orderBy('created_at', 'asc')
             ->paginate(15);
 
@@ -35,6 +39,9 @@ class AgentDashboardController extends Controller
         $request->validate(['note' => 'nullable|string|max:500']);
 
         $property = Property::findOrFail($id);
+
+        // Hanya agent yang dipilih seller yang boleh memverifikasi listing ini.
+        abort_unless((int) $property->agent_id === (int) Auth::id(), 403, 'Listing ini bukan tanggung jawab Anda.');
 
         if ($property->status !== 'PENDING_REVIEW') {
             return back()->withErrors(['msg' => 'Listing tidak dalam status PENDING_REVIEW.']);
@@ -59,6 +66,8 @@ class AgentDashboardController extends Controller
             ]);
         });
 
+        app(\App\Services\Notifier::class)->listingApproved($property, Auth::user());
+
         return back()->with('success', 'Listing disetujui dan kini AVAILABLE.');
     }
 
@@ -67,6 +76,9 @@ class AgentDashboardController extends Controller
         $request->validate(['reason' => 'required|string|max:500']);
 
         $property = Property::findOrFail($id);
+
+        // Hanya agent yang dipilih seller yang boleh memverifikasi listing ini.
+        abort_unless((int) $property->agent_id === (int) Auth::id(), 403, 'Listing ini bukan tanggung jawab Anda.');
 
         if ($property->status !== 'PENDING_REVIEW') {
             return back()->withErrors(['msg' => 'Listing tidak dalam status PENDING_REVIEW.']);
@@ -87,14 +99,16 @@ class AgentDashboardController extends Controller
             ]);
         });
 
+        app(\App\Services\Notifier::class)->listingRejected($property, $request->reason);
+
         return back()->with('success', 'Listing ditolak.');
     }
 
     public function transactions()
     {
-        $transactions = DB::table('transactions')
+        $transactions = \App\Models\Transaction::with(['property', 'buyer', 'seller'])
             ->where('agent_id', Auth::id())
-            ->orderBy('created_at', 'desc')
+            ->orderByDesc('created_at')
             ->paginate(15);
 
         return view('agent.transactions', compact('transactions'));

@@ -7,8 +7,11 @@ use App\Http\Controllers\AdminSellerApplicationController;
 use App\Http\Controllers\AgentDashboardController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\SellerApplicationController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
@@ -29,6 +32,22 @@ Route::middleware(['auth'])->group(function () {
     // Ganti password (wajib untuk Agent dengan password sementara).
     Route::get('/change-password', [AuthController::class, 'showChangePassword'])->name('password.change.form');
     Route::post('/change-password', [AuthController::class, 'changePassword'])->name('password.change');
+
+    // Notifikasi di dalam aplikasi.
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
+
+    // Penawaran (buyer menawar, seller menanggapi) dan transaksi.
+    Route::get('/my/offers', [OfferController::class, 'mine'])->name('offers.mine');
+    Route::get('/seller/offers', [OfferController::class, 'received'])->name('offers.received');
+    Route::post('/properties/{property}/offers', [OfferController::class, 'store'])
+        ->middleware('throttle:offer-create')
+        ->name('offers.store');
+    Route::post('/offers/{offer}/withdraw', [OfferController::class, 'withdraw'])->name('offers.withdraw');
+    Route::post('/offers/{offer}/accept', [OfferController::class, 'accept'])->name('offers.accept');
+    Route::post('/offers/{offer}/reject', [OfferController::class, 'reject'])->name('offers.reject');
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
 
     // Pengajuan Seller oleh Buyer (KYC: NIK + KTP + rekening).
     Route::get('/seller/apply', [SellerApplicationController::class, 'create'])

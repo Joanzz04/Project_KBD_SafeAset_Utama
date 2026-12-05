@@ -23,6 +23,25 @@ class AppServiceProvider extends ServiceProvider
         // view yang hanya ada di resources/views tetap ditemukan sebagai fallback.
         View::getFinder()->prependLocation(base_path('../frontend/views'));
 
+        // Data lonceng notifikasi (jumlah belum dibaca + 5 terbaru).
+        // Dibungkus try/catch agar halaman tetap tampil walau tabel `notifications` belum dibuat.
+        View::composer('partials.notification-bell', function ($view) {
+            $unread = 0;
+            $items  = collect();
+
+            try {
+                $user = auth()->user();
+                if ($user) {
+                    $unread = $user->unreadNotifications()->count();
+                    $items  = $user->notifications()->limit(5)->get();
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            $view->with(['bellUnread' => $unread, 'bellItems' => $items]);
+        });
+
         // Batasi brute force: per kombinasi IP+akun, plus batas per IP.
         RateLimiter::for('login', function (Request $request) {
             $account = Str::lower((string) $request->input('login'));
@@ -48,6 +67,11 @@ class AppServiceProvider extends ServiceProvider
         // Pengajuan seller: maksimal 3 per hari per akun.
         RateLimiter::for('seller-apply', function (Request $request) {
             return Limit::perDay(3)->by($request->user()?->id ?: $request->ip());
+        });
+
+        // Penawaran: maksimal 10 per jam per akun.
+        RateLimiter::for('offer-create', function (Request $request) {
+            return Limit::perHour(10)->by($request->user()?->id ?: $request->ip());
         });
 
         // Upload listing properti: maksimal 10 per hari per akun.

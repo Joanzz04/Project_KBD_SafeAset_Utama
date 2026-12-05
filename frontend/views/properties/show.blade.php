@@ -26,6 +26,7 @@
             <a href="{{ route('admin.properties') }}" class="text-gray-300 hover:text-white transition">Verifikasi Properti</a>
             <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
             <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
+            @include('partials.notification-bell')
             <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
@@ -37,6 +38,14 @@
                     <a href="{{ route('properties.index') }}" class="text-gray-300 hover:text-white transition">Listing Saya</a>
                 @endif
                 <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
+                    <a href="{{ route('offers.received') }}" class="text-gray-300 hover:text-white transition">Penawaran Masuk</a>
+                    <a href="{{ route('transactions.index') }}" class="text-gray-300 hover:text-white transition">Transaksi</a>
+                @elseif(auth()->user()->hasRole('BUYER'))
+                    <a href="{{ route('offers.mine') }}" class="text-gray-300 hover:text-white transition">Penawaran Saya</a>
+                    <a href="{{ route('transactions.index') }}" class="text-gray-300 hover:text-white transition">Transaksi</a>
+                @endif
+                <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
+                @include('partials.notification-bell')
                 <form action="{{ route('logout') }}" method="POST" class="inline">
                     @csrf
                     <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
@@ -139,6 +148,42 @@
                         <p class="text-xs text-gray-400 uppercase tracking-wide">ID Listing</p>
                         <p class="text-gray-700">#{{ $property->id }}</p>
                     </div>
+
+                    @auth
+                        @if($property->status === 'AVAILABLE' && auth()->user()->hasRole('BUYER'))
+                            <div class="pt-3 border-t border-gray-200">
+                                <p class="text-xs text-gray-400 uppercase tracking-wide mb-2">Ajukan Penawaran</p>
+                                @if($myOffer)
+                                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
+                                        Tawaran Anda <b>Rp {{ number_format((float) $myOffer->offer_price, 0, ',', '.') }}</b> sedang menunggu tanggapan penjual.
+                                        <a href="{{ route('offers.mine') }}" class="underline font-semibold">Lihat penawaran saya</a>
+                                    </div>
+                                @else
+                                    <form action="{{ route('offers.store', $property) }}" method="POST" class="space-y-2">
+                                        @csrf
+                                        <label for="offer_price" class="sr-only">Nominal penawaran (Rp)</label>
+                                        <input type="number" id="offer_price" name="offer_price" value="{{ old('offer_price') }}" min="1" step="0.01" required
+                                               placeholder="Nominal tawaran (Rp)"
+                                               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b58360]">
+                                        @error('offer_price') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                                        <button type="submit" class="w-full bg-gold text-white font-semibold py-2 px-4 rounded-lg text-sm transition shadow">
+                                            Kirim Penawaran
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endif
+                    @endauth
+
+                    @guest
+                        @if($property->status === 'AVAILABLE')
+                            <div class="pt-3 border-t border-gray-200">
+                                <a href="{{ route('auth.form') }}" class="block text-center text-xs font-semibold text-[#9a6b4c] hover:underline">
+                                    Masuk sebagai pembeli untuk mengajukan penawaran
+                                </a>
+                            </div>
+                        @endif
+                    @endguest
 
                     @auth
                         @if(auth()->id() === $property->seller_id || auth()->user()->isAdmin())

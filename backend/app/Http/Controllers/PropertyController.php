@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Offer;
 use App\Models\Property;
 use App\Models\UploadedFile as UploadedFileRecord;
 use App\Models\User;
@@ -51,7 +52,10 @@ class PropertyController extends Controller
     {
         abort_unless($request->user()?->isSeller(), 403, 'Halaman ini hanya untuk Seller.');
 
-        return view('properties.create');
+        // Seller memilih agent penanggung jawab dari daftar agent aktif.
+        $agents = User::withActiveRole('AGENT')->orderBy('username')->get(['id', 'username']);
+
+        return view('properties.create', compact('agents'));
     }
 
     /**
@@ -75,6 +79,7 @@ class PropertyController extends Controller
             'full_address'       => ['required', 'string', 'max:1000'],
             'description'        => ['nullable', 'string', 'max:5000'],
             'certificate_number' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9.\-\/\s]+$/'],
+            'agent_id'           => ['required', 'integer'],
             'certificate_file'   => [
                 'required',
                 'file',
@@ -92,12 +97,22 @@ class PropertyController extends Controller
             'district.required'           => 'Kecamatan wajib diisi.',
             'full_address.required'       => 'Alamat lengkap wajib diisi.',
             'certificate_number.required' => 'Nomor sertifikat wajib diisi.',
+            'agent_id.required'           => 'Pilih agent yang akan memverifikasi listing Anda.',
+            'agent_id.integer'            => 'Agent yang dipilih tidak valid.',
             'certificate_number.regex'    => 'Nomor sertifikat hanya boleh huruf, angka, titik, garis miring, dan spasi.',
             'certificate_file.required'   => 'File sertifikat wajib diunggah.',
             'certificate_file.max'        => 'Ukuran file maksimal 5 MB.',
             'certificate_file.mimes'      => 'File harus berupa PDF, JPG, JPEG, atau PNG.',
             'certificate_file.mimetypes'  => 'Tipe file tidak dikenali. Gunakan PDF, JPG, JPEG, atau PNG.',
         ]);
+
+        // Agent yang dipilih harus agent aktif (cegah memilih user sembarang lewat request manual).
+        $agent = User::withActiveRole('AGENT')->whereKey($validated['agent_id'])->first();
+        if (! $agent) {
+            return back()->withErrors([
+                'agent_id' => 'Agent yang dipilih tidak valid atau tidak aktif.',
+            ])->withInput();
+        }
 
         $normalizedCertificate = preg_replace(
             '/[^A-Z0-9]/',
@@ -152,6 +167,7 @@ class PropertyController extends Controller
                 'description'                   => $validated['description'] ?? null,
                 'certificate_number_blind_index' => $blindIndex,
                 'certificate_file_id'           => $upload->id,
+                'agent_id'                      => $agent->id,
                 'status'                        => 'PENDING_REVIEW',
             ]);
 
@@ -203,6 +219,8 @@ class PropertyController extends Controller
             'district'    => $property->district,
         ], $request->ip());
 
+        app(\App\Services\Notifier::class)->listingSubmitted($property);
+
         return redirect()->route('properties.index')->with(
             'success',
             'Properti berhasil diajukan. Menunggu verifikasi admin.'
@@ -216,14 +234,33 @@ class PropertyController extends Controller
     {
         $user = $request->user();
 
+        // Listing tayang terbuka untuk umum. Listing lain hanya untuk pihak yang terlibat
+        // (seller, agent pilihan seller, admin, dan pembeli/agent pada transaksinya).
         $canView = $property->status === 'AVAILABLE'
-            || ($user && ($user->id === $property->seller_id || $user->isAdmin()));
+            || ($user && (
+                (int) $user->id === (int) $property->seller_id
+                || (int) $user->id === (int) $property->agent_id
+                || $user->isAdmin()
+                || DB::table('transactions')
+                    ->where('property_id', $property->id)
+                    ->where('buyer_id', $user->id)
+                    ->exists()
+            ));
 
         abort_unless($canView, 404);
 
         $property->load(['seller', 'certificate']);
 
-        return view('properties.show', compact('property'));
+        // Penawaran aktif milik buyer yang sedang melihat (untuk panel tawar).
+        $myOffer = null;
+        if ($user && $property->status === 'AVAILABLE' && $user->hasRole('BUYER')) {
+            $myOffer = Offer::where('property_id', $property->id)
+                ->where('buyer_id', $user->id)
+                ->where('status', Offer::STATUS_SUBMITTED)
+                ->first();
+        }
+
+        return view('properties.show', compact('property', 'myOffer'));
     }
 
     /**
@@ -301,6 +338,8 @@ class PropertyController extends Controller
             'status'      => 'AVAILABLE',
         ], $request->ip());
 
+        app(\App\Services\Notifier::class)->listingApproved($property);
+
         return back()->with('success', 'Properti disetujui dan sekarang tayang.');
     }
 
@@ -344,6 +383,8 @@ class PropertyController extends Controller
             'status'      => 'REMOVED',
             'review_note' => $validated['review_note'],
         ], $request->ip());
+
+        app(\App\Services\Notifier::class)->listingRejected($property, $validated['review_note']);
 
         return back()->with('success', 'Properti ditolak dan tidak tayang.');
     }

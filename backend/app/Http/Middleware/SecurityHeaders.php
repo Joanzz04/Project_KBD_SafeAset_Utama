@@ -47,7 +47,7 @@ class SecurityHeaders
         }
 
         // Halaman auth, profil, dan audit tidak boleh disimpan di cache browser/proxy.
-        if ($request->is('auth', 'login', 'register', 'email/*', 'profile*', 'audit-log*', 'admin/*')) {
+        if ($request->is('auth', 'login', 'register', 'email/*', 'profile*', 'audit-log*', 'admin/*', 'notifications*', 'my/*', 'seller/*', 'transactions*')) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
             $response->headers->set('Pragma', 'no-cache');
         }

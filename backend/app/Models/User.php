@@ -42,6 +42,18 @@ class User extends Authenticatable
         return $this->password_hash;
     }
 
+    /**
+     * Pengguna ACTIVE yang memegang role tertentu dengan status role ACTIVE.
+     * Contoh: User::withActiveRole('AGENT')->get();
+     */
+    public function scopeWithActiveRole($query, string $roleName)
+    {
+        return $query->where('users.status', 'ACTIVE')
+            ->whereHas('roles', fn ($q) => $q
+                ->where('role_name', $roleName)
+                ->where('user_roles.status', 'ACTIVE'));
+    }
+
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id')

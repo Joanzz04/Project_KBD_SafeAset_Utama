@@ -152,6 +152,8 @@ class SellerApplicationController extends Controller
                 'application_id' => $application->id,
                 'status'         => 'PENDING',
             ], $request->ip());
+
+            app(\App\Services\Notifier::class)->sellerApplicationSubmitted($application);
         }
 
         return match ($result) {

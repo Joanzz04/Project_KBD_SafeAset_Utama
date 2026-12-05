@@ -149,6 +149,8 @@ class AdminSellerApplicationController extends Controller
             'ip'             => $request->ip(),
         ]);
 
+        app(\App\Services\Notifier::class)->sellerApproved($application->user);
+
         return redirect()->route('admin.seller-applications.index')
             ->with('success', 'Pengajuan disetujui. Pengguna kini berstatus Penjual.');
     }
@@ -200,6 +202,8 @@ class AdminSellerApplicationController extends Controller
             'admin_id'       => $request->user()->id,
             'ip'             => $request->ip(),
         ]);
+
+        app(\App\Services\Notifier::class)->sellerRejected($application->user, $validated['rejection_reason']);
 
         return redirect()->route('admin.seller-applications.index')
             ->with('success', 'Pengajuan ditolak. Pemohon dapat melihat alasannya di halaman profil.');

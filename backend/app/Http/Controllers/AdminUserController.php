@@ -194,6 +194,8 @@ class AdminUserController extends Controller
             'ip'               => $request->ip(),
         ]);
 
+        app(\App\Services\Notifier::class)->sellerRevoked($user, $validated['reason'], $result['removed_listings']);
+
         $successMessage = "Role Penjual (Seller) untuk akun {$user->username} berhasil dicabut.";
         if ($result['removed_listings'] > 0) {
             $successMessage .= " {$result['removed_listings']} listing properti aktif/menunggu review juga dinonaktifkan.";

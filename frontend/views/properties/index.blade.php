@@ -26,6 +26,7 @@
         <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
         <a href="{{ route('properties.index') }}" class="text-white border-b-2 border-[#b58360] pb-1">Listing Saya</a>
         <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
+        @include('partials.notification-bell')
         <form action="{{ route('logout') }}" method="POST" class="inline">
             @csrf
             <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
