@@ -63,6 +63,13 @@
             {{ session('error') }}
         </div>
     @endif
+    @if(session('temp_password'))
+        <div class="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-4 rounded mb-5 text-sm">
+            <p class="font-semibold mb-1"><i class="fa-solid fa-key mr-1"></i> Sandi sementara untuk {{ session('temp_password_username') }}</p>
+            <p class="font-mono text-lg bg-white border border-amber-300 rounded px-3 py-2 inline-block select-all">{{ session('temp_password') }}</p>
+            <p class="text-xs text-amber-800 mt-2">Hanya tampil sekali. Sampaikan lewat kanal aman; pengguna wajib mengganti sandi saat login.</p>
+        </div>
+    @endif
     @if($errors->any())
         <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded mb-5 text-sm">
             @foreach($errors->all() as $error)
@@ -237,6 +244,16 @@
                                     {{ $account->created_at ? $account->created_at->locale('id')->translatedFormat('d F Y H:i').' WIB' : '-' }}
                                 </td>
                                 <td class="px-5 py-4 text-right whitespace-nowrap">
+                                    <div class="flex flex-col items-end gap-2">
+                                        @unless($account->id === auth()->id())
+                                            <form method="POST" action="{{ route('admin.users.reset-password', $account) }}"
+                                                  onsubmit="return confirm('Reset kata sandi {{ $account->username }}? Sandi lama langsung tidak berlaku dan sesi aktifnya diputus.')">
+                                                @csrf
+                                                <button type="submit" class="inline-flex items-center bg-[#1e293b] hover:bg-[#0f172a] text-white text-xs font-semibold px-3 py-1.5 rounded transition">
+                                                    <i class="fa-solid fa-key mr-1.5"></i> Reset Sandi
+                                                </button>
+                                            </form>
+                                        @endunless
                                     @if($isActiveSeller)
                                         <button type="button"
                                                 onclick="openRevokeModal(this)"
@@ -253,6 +270,7 @@
                                     @else
                                         <span class="text-xs text-gray-400">-</span>
                                     @endif
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

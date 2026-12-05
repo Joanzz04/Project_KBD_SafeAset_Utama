@@ -95,6 +95,11 @@ class AuditLog extends Model
             'bank_name'            => 'Bank',
             'account_holder_name'  => 'Nama pemilik rekening',
             'deactivate_listings'  => 'Nonaktifkan listing',
+            'must_change_password' => 'Wajib ganti kata sandi',
+            'sessions_revoked'     => 'Sesi diputus',
+            'role_status'          => 'Status peran',
+            'target_user_id'       => 'ID pengguna sasaran',
+            'target_username'      => 'Nama pengguna sasaran',
         ];
 
         return $labels[$key] ?? ucwords(str_replace('_', ' ', $key));

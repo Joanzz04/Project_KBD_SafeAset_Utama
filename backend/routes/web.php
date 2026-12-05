@@ -97,6 +97,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
     Route::post('users/{user}/revoke-seller', [AdminUserController::class, 'revokeSeller'])->name('users.revoke-seller');
+    Route::post('users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->middleware('throttle:account-review')->name('users.reset-password');
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit.log');
 
     // Manajemen Agent

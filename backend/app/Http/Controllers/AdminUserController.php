@@ -10,7 +10,9 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AdminUserController extends Controller
 {
@@ -202,6 +204,86 @@ class AdminUserController extends Controller
         }
 
         return back()->with('success', $successMessage);
+    }
+
+    /**
+     * Reset kata sandi manual oleh admin: sistem membuat sandi sementara,
+     * ditampilkan sekali ke admin, dan pengguna wajib menggantinya saat login.
+     * Admin tidak pernah memilih kata sandi akhir pengguna.
+     */
+    public function resetPassword(Request $request, User $user)
+    {
+        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
+
+        if ($request->user()->id === $user->id) {
+            return back()->with('error', 'Untuk akun Anda sendiri, gunakan menu Ubah Kata Sandi.');
+        }
+
+        $tempPassword = Str::password(12, symbols: true);
+
+        $result = DB::transaction(function () use ($request, $user, $tempPassword) {
+            $target = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if ($target->status !== 'ACTIVE') {
+                return ['status' => 'not_active'];
+            }
+
+            $target->update([
+                'password_hash'         => Hash::make($tempPassword),
+                'must_change_password'  => true,
+                'failed_login_attempts' => 0,
+                'lockout_until'         => null,
+            ]);
+
+            // Putuskan sesi aktif pengguna: sandi lama tidak boleh tetap berjalan.
+            $revokedSessions = 0;
+            if (config('session.driver') === 'database') {
+                $revokedSessions = DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $target->id)
+                    ->delete();
+            }
+
+            AuditLog::create([
+                'transaction_id' => null,
+                'actor_id'       => $request->user()->id,
+                'actor_role'     => 'ADMIN',
+                'action_name'    => 'PASSWORD_RESET_BY_ADMIN',
+                'old_value'      => json_encode([
+                    'user_id'              => $target->id,
+                    'must_change_password' => false,
+                ]),
+                'new_value'      => json_encode([
+                    'user_id'              => $target->id,
+                    'username'             => $target->username,
+                    'must_change_password' => true,
+                    'sessions_revoked'     => $revokedSessions,
+                ]),
+                'ip_address'     => $request->ip(),
+                'created_at'     => now(),
+            ]);
+
+            return [
+                'status'   => 'ok',
+                'username' => $target->username,
+                'sessions' => $revokedSessions,
+            ];
+        });
+
+        if ($result['status'] !== 'ok') {
+            return back()->with('error', 'Kata sandi hanya bisa direset untuk akun berstatus Aktif.');
+        }
+
+        Log::info('password.reset_by_admin', [
+            'target_user_id'  => $user->id,
+            'admin_id'        => $request->user()->id,
+            'sessions_revoked' => $result['sessions'],
+            'ip'              => $request->ip(),
+        ]);
+
+        return back()
+            ->with('success', "Kata sandi {$result['username']} direset. Sampaikan sandi sementara ke pengguna; ia wajib menggantinya saat login.")
+            ->with('temp_password', $tempPassword)
+            ->with('temp_password_username', $result['username']);
     }
 
     private function safeAttribute(User $user, string $attribute): string
