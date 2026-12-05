@@ -77,8 +77,10 @@ class AuditLogController extends Controller
             ->orderBy('username')
             ->get(['id', 'username']);
 
-        // 8. Daftar role dari catatan audit
+        // 8. Daftar role dari catatan audit (mengecualikan 'GUEST' — bukan role asli, hanya pensandian aksi tanpa login)
         $roles = AuditLog::select('actor_role')
+            ->whereNotNull('actor_role')
+            ->where('actor_role', '!=', 'GUEST')
             ->distinct()
             ->orderBy('actor_role')
             ->pluck('actor_role');
