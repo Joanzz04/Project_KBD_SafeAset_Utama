@@ -361,6 +361,44 @@ class Notifier
         }
     }
 
+    /** Ke agent pengganti: tugas listing/transaksi dialihkan karena agent sebelumnya dihapus. */
+    public function agentTasksReassigned(
+        User $replacementAgent,
+        string $oldAgentUsername,
+        int $listingsCount,
+        int $transactionsCount
+    ): void {
+        $parts = [];
+        if ($listingsCount > 0) {
+            $parts[] = "{$listingsCount} listing properti";
+        }
+        if ($transactionsCount > 0) {
+            $parts[] = "{$transactionsCount} transaksi aktif";
+        }
+
+        if ($parts === []) {
+            return;
+        }
+
+        $targetRoute = match (true) {
+            $listingsCount > 0 && $transactionsCount === 0 => route('agent.listings', [], false),
+            $transactionsCount > 0 && $listingsCount === 0 => route('agent.transactions', [], false),
+            default => route('agent.dashboard', [], false),
+        };
+
+        $this->send($replacementAgent, new InAppNotification(
+            'AGENT_TASKS_REASSIGNED',
+            'Pengalihan Tugas Agent',
+            sprintf(
+                'Tugas dari agent %s dialihkan kepada Anda (%s). Silakan periksa antrean Anda.',
+                $oldAgentUsername,
+                implode(' dan ', $parts)
+            ),
+            $targetRoute,
+            'info'
+        ));
+    }
+
     // ---------------------------------------------------------------
     // Internal
     // ---------------------------------------------------------------
