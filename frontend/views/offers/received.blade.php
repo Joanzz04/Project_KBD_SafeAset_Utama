@@ -44,7 +44,7 @@
             <div>
                 @forelse($offers as $offer)
                     @php
-                        $b = $offerBadge[$offer->status] ?? [$offer->status, 'bg-gray-100 text-gray-700'];
+                        $b = $offerBadge[$offer->display_status] ?? [$offer->display_status, 'bg-gray-100 text-gray-700'];
                         $listPrice = (float) $offer->property?->price;
                         $diff = $listPrice > 0 ? (((float) $offer->offer_price - $listPrice) / $listPrice) * 100 : null;
                     @endphp
@@ -59,10 +59,16 @@
                                 @endif
                             </p>
                             <p class="text-[11px] text-gray-400 mt-0.5">{{ $offer->created_at->locale('id')->diffForHumans() }}</p>
+                            @if(in_array($offer->status, ['SUBMITTED', 'COUNTERED']) && $offer->expires_at)
+                                <p class="text-[11px] text-gray-500 mt-0.5">Berlaku sampai {{ $offer->expires_at->locale('id')->translatedFormat('d M Y H:i') }} WIB</p>
+                            @endif
+                            @if($offer->counter_price)
+                                <p class="text-xs text-blue-700 mt-1">Tawar-balik: <b>Rp {{ number_format((float) $offer->counter_price, 0, ',', '.') }}</b></p>
+                            @endif
                         </div>
                         <div class="flex items-center space-x-3">
                             <span class="text-xs font-semibold px-2.5 py-1 rounded {{ $b[1] }}">{{ $b[0] }}</span>
-                            @if($offer->status === 'SUBMITTED')
+                            @if($offer->status === 'SUBMITTED' && $offer->expires_at?->isFuture())
                                 <form action="{{ route('offers.accept', $offer) }}" method="POST"
                                       onsubmit="return confirm('Terima tawaran ini? Transaksi akan dimulai, listing menjadi Dipesan, dan tawaran lain otomatis ditolak.');">
                                     @csrf
@@ -73,6 +79,16 @@
                                     @csrf
                                     <button type="submit" class="bg-red-700 hover:bg-red-800 text-white text-xs font-semibold px-3 py-1.5 rounded transition">Tolak</button>
                                 </form>
+                                <form action="{{ route('offers.counter', $offer) }}" method="POST" class="flex items-center gap-1"
+                                      onsubmit="return confirm('Kirim tawaran balik ini dengan masa berlaku 72 jam?');">
+                                    @csrf
+                                    <label for="counter_price_{{ $offer->id }}" class="sr-only">Harga tawar-balik</label>
+                                    <input id="counter_price_{{ $offer->id }}" name="counter_price" type="number" min="1" step="0.01" required placeholder="Harga balik"
+                                           class="w-32 border border-gray-300 rounded px-2 py-1 text-xs">
+                                    <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded transition">Tawar balik</button>
+                                </form>
+                            @elseif($offer->display_status === 'COUNTERED')
+                                <span class="text-xs text-blue-700 font-medium">Menunggu tanggapan pembeli</span>
                             @elseif($offer->status === 'ACCEPTED')
                                 <a href="{{ route('transactions.index') }}" class="text-xs text-[#9a6b4c] hover:underline font-semibold">Lihat transaksi</a>
                             @endif

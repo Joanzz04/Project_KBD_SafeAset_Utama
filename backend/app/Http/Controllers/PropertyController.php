@@ -290,7 +290,8 @@ throw new \RuntimeException('Foto properti gagal disimpan.');
         if ($user && $property->status === 'AVAILABLE' && $user->hasRole('BUYER')) {
             $myOffer = Offer::where('property_id', $property->id)
                 ->where('buyer_id', $user->id)
-                ->where('status', Offer::STATUS_SUBMITTED)
+                ->whereIn('status', [Offer::STATUS_SUBMITTED, Offer::STATUS_COUNTERED])
+                ->where('expires_at', '>', now())
                 ->first();
         }
 

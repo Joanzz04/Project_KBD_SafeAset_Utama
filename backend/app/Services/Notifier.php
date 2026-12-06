@@ -71,7 +71,7 @@ class Notifier
         $this->send($user, new InAppNotification(
             'SELLER_REJECTED',
             'Pengajuan Seller Ditolak',
-            'Alasan: ' . Str::limit($reason, 300) . ' Perbaiki data Anda lalu ajukan ulang.',
+            'Alasan: '.Str::limit($reason, 300).' Perbaiki data Anda lalu ajukan ulang.',
             route('seller.apply', [], false),
             'danger'
         ));
@@ -84,7 +84,7 @@ class Notifier
             return;
         }
 
-        $message = 'Role Penjual Anda dicabut oleh admin. Alasan: ' . Str::limit($reason, 300);
+        $message = 'Role Penjual Anda dicabut oleh admin. Alasan: '.Str::limit($reason, 300);
         if ($removedListings > 0) {
             $message .= " {$removedListings} listing Anda dinonaktifkan.";
         }
@@ -190,9 +190,9 @@ class Notifier
             return;
         }
 
-        $message = '"' . Str::limit($property->title, 60) . '" ditolak.';
+        $message = '"'.Str::limit($property->title, 60).'" ditolak.';
         if ($reason) {
-            $message .= ' Alasan: ' . Str::limit($reason, 300);
+            $message .= ' Alasan: '.Str::limit($reason, 300);
         }
 
         $this->send($seller, new InAppNotification(
@@ -238,14 +238,22 @@ class Notifier
             return;
         }
 
-        $this->send($buyer, new InAppNotification(
-            'OFFER_ACCEPTED',
-            'Tawaran Diterima',
-            sprintf(
+        $message = $offer->counter_price
+            ? sprintf(
+                'Tawaran balik penjual sebesar %s untuk "%s" Anda terima. Transaksi telah dibuat.',
+                $this->rupiah($offer->counter_price),
+                Str::limit($property->title, 60)
+            )
+            : sprintf(
                 'Tawaran Anda sebesar %s untuk "%s" diterima penjual. Transaksi telah dibuat.',
                 $this->rupiah($offer->offer_price),
                 Str::limit($property->title, 60)
-            ),
+            );
+
+        $this->send($buyer, new InAppNotification(
+            'OFFER_ACCEPTED',
+            'Tawaran Diterima',
+            $message,
             route('transactions.index', [], false),
             'success'
         ));
@@ -303,12 +311,78 @@ class Notifier
         ));
     }
 
+    /** Ke buyer: seller mengirim tawaran balik. */
+    public function offerCountered(Offer $offer, Property $property): void
+    {
+        $buyer = User::find($offer->buyer_id);
+        if (! $buyer) {
+            return;
+        }
+
+        $this->send($buyer, new InAppNotification(
+            'OFFER_COUNTERED',
+            'Penjual Mengajukan Harga Balik',
+            sprintf(
+                'Penjual menawarkan %s untuk "%s". Tanggapi dalam 72 jam.',
+                $this->rupiah($offer->counter_price),
+                Str::limit($property->title, 60)
+            ),
+            route('offers.mine', [], false),
+            'info'
+        ));
+    }
+
+    /** Ke seller: buyer menolak tawaran balik. */
+    public function offerCounterDeclined(Offer $offer, Property $property): void
+    {
+        $seller = User::find($property->seller_id);
+        if (! $seller) {
+            return;
+        }
+
+        $this->send($seller, new InAppNotification(
+            'OFFER_COUNTER_DECLINED',
+            'Tawaran Balik Ditolak',
+            sprintf('Pembeli menolak tawaran balik Anda untuk "%s".', Str::limit($property->title, 60)),
+            route('offers.received', [], false),
+            'warning'
+        ));
+    }
+
+    /** Ke buyer dan seller: tawaran telah kedaluwarsa. */
+    public function offerExpired(Offer $offer, Property $property): void
+    {
+        $buyer = User::find($offer->buyer_id);
+        $seller = User::find($property->seller_id);
+        $title = Str::limit($property->title, 60);
+
+        if ($buyer) {
+            $this->send($buyer, new InAppNotification(
+                'OFFER_EXPIRED',
+                'Penawaran Kedaluwarsa',
+                sprintf('Penawaran Anda untuk "%s" telah melewati masa berlaku 72 jam.', $title),
+                route('offers.mine', [], false),
+                'warning'
+            ));
+        }
+
+        if ($seller) {
+            $this->send($seller, new InAppNotification(
+                'OFFER_EXPIRED',
+                'Penawaran Kedaluwarsa',
+                sprintf('Penawaran untuk "%s" telah melewati masa berlaku 72 jam.', $title),
+                route('offers.received', [], false),
+                'warning'
+            ));
+        }
+    }
+
     /** Ke buyer, seller, dan agent: transaksi dimulai setelah tawaran diterima. */
     public function transactionStarted(Transaction $transaction, Property $property): void
     {
-        $buyer  = User::find($transaction->buyer_id);
+        $buyer = User::find($transaction->buyer_id);
         $seller = User::find($transaction->seller_id);
-        $agent  = User::find($transaction->agent_id);
+        $agent = User::find($transaction->agent_id);
 
         $title = Str::limit($property->title, 60);
         $price = $this->rupiah($transaction->agreed_price);
@@ -405,7 +479,7 @@ class Notifier
 
     private function rupiah(mixed $value): string
     {
-        return 'Rp ' . number_format((float) $value, 0, ',', '.');
+        return 'Rp '.number_format((float) $value, 0, ',', '.');
     }
 
     private function usersWithRole(array $roles): Collection
@@ -428,7 +502,7 @@ class Notifier
             Notification::send($recipients, $notification);
         } catch (Throwable $e) {
             Log::error('Notifikasi gagal dikirim', [
-                'key'   => $notification->key,
+                'key' => $notification->key,
                 'error' => $e->getMessage(),
             ]);
         }

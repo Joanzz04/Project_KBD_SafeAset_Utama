@@ -5,8 +5,8 @@ use App\Http\Controllers\AdminPasswordResetController;
 use App\Http\Controllers\PasswordResetRequestController;
 use App\Http\Controllers\AdminAgentController;
 use App\Http\Controllers\AdminDashboardController;
-use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminSellerApplicationController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AgentDashboardController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
@@ -53,6 +53,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/offers/{offer}/withdraw', [OfferController::class, 'withdraw'])->name('offers.withdraw');
     Route::post('/offers/{offer}/accept', [OfferController::class, 'accept'])->name('offers.accept');
     Route::post('/offers/{offer}/reject', [OfferController::class, 'reject'])->name('offers.reject');
+    Route::post('/offers/{offer}/counter', [OfferController::class, 'counter'])->name('offers.counter');
+    Route::post('/offers/{offer}/accept-counter', [OfferController::class, 'acceptCounter'])->name('offers.accept-counter');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
 
     // Pengajuan Seller oleh Buyer (KYC: NIK + KTP + rekening).
@@ -125,4 +127,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:s
     Route::post('seller-applications/{application}/approve', [AdminSellerApplicationController::class, 'approve'])->name('seller-applications.approve');
     Route::post('seller-applications/{application}/reject', [AdminSellerApplicationController::class, 'reject'])->name('seller-applications.reject');
 
+    // Verifikasi listing properti.
+    Route::get('properties', [PropertyController::class, 'adminIndex'])->name('properties');
+    Route::post('properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
+    Route::post('properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
 });

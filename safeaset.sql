@@ -124,11 +124,14 @@ CREATE TABLE offers (
     property_id BIGINT NOT NULL,
     buyer_id BIGINT NOT NULL,
     offer_price DECIMAL(15,2) NOT NULL CHECK (offer_price > 0),
+    counter_price DECIMAL(15,2) NULL CHECK (counter_price IS NULL OR counter_price > 0),
     status ENUM('SUBMITTED', 'COUNTERED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'EXPIRED') DEFAULT 'SUBMITTED',
+    expires_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
-    FOREIGN KEY (buyer_id) REFERENCES users(id) ON DELETE RESTRICT
+    FOREIGN KEY (buyer_id) REFERENCES users(id) ON DELETE RESTRICT,
+    INDEX idx_offers_status_expires_at (status, expires_at)
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------------------------------
@@ -229,3 +232,22 @@ CREATE TABLE IF NOT EXISTS `cache` (
     KEY `cache_expiration_index` (`expiration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Notifikasi Laravel (notifikasi in-app; payload tidak boleh berisi PII mentah).
+CREATE TABLE IF NOT EXISTS `notifications` (
+    `id` char(36) NOT NULL,
+    `type` varchar(255) NOT NULL,
+    `notifiable_type` varchar(255) NOT NULL,
+    `notifiable_id` bigint unsigned NOT NULL,
+    `data` text NOT NULL,
+    `read_at` timestamp NULL DEFAULT NULL,
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `notifications_notifiable_type_notifiable_id_index` (`notifiable_type`, `notifiable_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `users`
+DROP INDEX `email`,
+MODIFY `email` TEXT NOT NULL,
+MODIFY `phone` TEXT NOT NULL,
+ADD COLUMN `email_hash` VARCHAR(64) NULL UNIQUE AFTER `email`;

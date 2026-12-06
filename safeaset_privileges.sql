@@ -37,6 +37,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.cache_locks   TO 'safeaset_a
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.jobs          TO 'safeaset_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.job_batches   TO 'safeaset_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.failed_jobs   TO 'safeaset_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON safeaset_db.notifications TO 'safeaset_app'@'localhost';
 
 -- Audit log: hanya boleh ditambah dan dibaca. Tanpa UPDATE/DELETE/DROP.
 GRANT SELECT, INSERT ON safeaset_db.transaction_logs TO 'safeaset_app'@'localhost';

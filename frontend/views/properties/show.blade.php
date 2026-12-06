@@ -35,8 +35,6 @@
             @auth
                 @if(auth()->user()->isSeller())
                     <a href="{{ route('properties.index') }}" class="text-gray-300 hover:text-white transition">Listing Saya</a>
-                @endif
-                <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
                     <a href="{{ route('offers.received') }}" class="text-gray-300 hover:text-white transition">Penawaran Masuk</a>
                     <a href="{{ route('transactions.index') }}" class="text-gray-300 hover:text-white transition">Transaksi</a>
                 @elseif(auth()->user()->hasRole('BUYER'))
@@ -154,7 +152,11 @@
                                 <p class="text-xs text-gray-400 uppercase tracking-wide mb-2">Ajukan Penawaran</p>
                                 @if($myOffer)
                                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
-                                        Tawaran Anda <b>Rp {{ number_format((float) $myOffer->offer_price, 0, ',', '.') }}</b> sedang menunggu tanggapan penjual.
+                                        @if($myOffer->status === 'COUNTERED')
+                                            Penjual mengajukan tawaran balik sebesar <b>Rp {{ number_format((float) $myOffer->counter_price, 0, ',', '.') }}</b>.
+                                        @else
+                                            Tawaran Anda <b>Rp {{ number_format((float) $myOffer->offer_price, 0, ',', '.') }}</b> sedang menunggu tanggapan penjual.
+                                        @endif
                                         <a href="{{ route('offers.mine') }}" class="underline font-semibold">Lihat penawaran saya</a>
                                     </div>
                                 @else

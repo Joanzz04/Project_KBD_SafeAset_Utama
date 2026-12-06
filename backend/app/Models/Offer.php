@@ -7,9 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 class Offer extends Model
 {
     public const STATUS_SUBMITTED = 'SUBMITTED';
-    public const STATUS_ACCEPTED  = 'ACCEPTED';
-    public const STATUS_REJECTED  = 'REJECTED';
+
+    public const STATUS_COUNTERED = 'COUNTERED';
+
+    public const STATUS_ACCEPTED = 'ACCEPTED';
+
+    public const STATUS_REJECTED = 'REJECTED';
+
     public const STATUS_WITHDRAWN = 'WITHDRAWN';
+
+    public const STATUS_EXPIRED = 'EXPIRED';
+
+    public const VALIDITY_HOURS = 72;
 
     protected $table = 'offers';
 
@@ -17,15 +26,19 @@ class Offer extends Model
         'property_id',
         'buyer_id',
         'offer_price',
+        'counter_price',
         'status',
+        'expires_at',
     ];
 
     protected function casts(): array
     {
         return [
             'offer_price' => 'decimal:2',
-            'created_at'  => 'datetime',
-            'updated_at'  => 'datetime',
+            'counter_price' => 'decimal:2',
+            'expires_at' => 'datetime',
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
         ];
     }
 
@@ -42,5 +55,19 @@ class Offer extends Model
     public function isSubmitted(): bool
     {
         return $this->status === self::STATUS_SUBMITTED;
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, [self::STATUS_SUBMITTED, self::STATUS_COUNTERED], true)
+            && $this->expires_at?->isFuture();
+    }
+
+    public function getDisplayStatusAttribute(): string
+    {
+        return in_array($this->status, [self::STATUS_SUBMITTED, self::STATUS_COUNTERED], true)
+            && ($this->expires_at === null || ! $this->expires_at->isFuture())
+                ? self::STATUS_EXPIRED
+                : $this->status;
     }
 }
