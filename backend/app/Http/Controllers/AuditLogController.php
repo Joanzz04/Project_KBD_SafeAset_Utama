@@ -4,14 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 
 class AuditLogController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, AuditLogger $auditLogger)
     {
         // 1. Pemeriksaan hak akses ADMIN aktif (route juga sudah digate middleware admin)
         abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
+
+        // 2. Audit-the-auditor: catat setiap kali admin membuka log audit
+        $auditLogger->log(
+            action: 'VIEW_AUDIT_LOG',
+            actorId: $request->user()->id,
+            actorRole: 'ADMIN',
+            oldValue: null,
+            newValue: ['viewed_at' => now()->toISOString()],
+            ipAddress: $request->ip(),
+        );
 
         // 2. Validasi input filter
         $filters = $request->validate([

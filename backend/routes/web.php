@@ -90,11 +90,6 @@ Route::prefix('agent')->name('agent.')->middleware(['auth', 'role:AGENT', 'throt
     Route::get('transactions', [AgentDashboardController::class, 'transactions'])->name('transactions');
 });
 
-// Audit log: nama route tetap `audit.log` agar view lama dan dashboard remote kompatibel.
-Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.log');
-});
-
 // ==========================================
 // RUTE UNTUK ADMIN
 // ==========================================
