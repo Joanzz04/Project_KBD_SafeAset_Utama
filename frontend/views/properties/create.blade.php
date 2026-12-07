@@ -143,6 +143,14 @@
             Dengan mengirim, Anda menyatakan data dan sertifikat ini benar. Listing palsu dapat ditolak dan dicatat di audit log.
         </div>
 
+        <div>
+            <label for="property_photos" class="block text-sm font-semibold text-gray-700 mb-1">Foto Properti <span class="text-red-500">*</span></label>
+            <input type="file" id="property_photos" name="property_photos[]" multiple
+                   accept=".jpg,.jpeg,.png"
+                   class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#b58360]"
+                   style="max-width: 300px;" multiple>
+            <p class="text-xs text-gray-400 mt-1">JPG/PNG, maksimal 5 MB per foto. Maksimal 5 foto.</p>
+        </div>
         <div class="flex items-center justify-end gap-3 pt-2">
             <a href="{{ route('properties.index') }}" class="text-sm text-gray-600 hover:text-gray-800 px-4 py-2.5">Batal</a>
             <button type="submit" class="bg-gold text-white text-sm font-semibold px-5 py-2.5 rounded transition">

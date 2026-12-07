@@ -81,6 +81,7 @@ class AuditLogController extends Controller
         $roles = AuditLog::select('actor_role')
             ->whereNotNull('actor_role')
             ->where('actor_role', '!=', 'GUEST')
+            ->where('actor_role', '!=', 'USER')
             ->distinct()
             ->orderBy('actor_role')
             ->pluck('actor_role');
