@@ -33,7 +33,6 @@
             <a href="{{ route('home') }}" class="text-white border-b-2 border-[#b58360] pb-1">Home</a>
             <a href="#listings" class="hover:text-white transition">Properties</a>
             <a href="#why" class="hover:text-white transition">Invest Securely</a>
-            <a href="#" class="hover:text-white transition">About Us</a>
         @auth
             @if(auth()->user()->isAdmin())
                 <a href="{{ route('admin.dashboard') }}" class="hover:text-white transition">Dashboard Admin</a>
@@ -204,41 +203,9 @@
     </section>
 
     <!-- FOOTER -->
-    <footer class="bg-navy-dark text-gray-400 py-12 px-8 mt-12 text-xs">
-        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-            <div>
-                <h5 class="text-white font-bold mb-3">Company Info</h5>
-                <p class="leading-relaxed">SafeAsset adalah platform transaksi properti aman dengan perlindungan Escrow dan audit berlapis.</p>
-            </div>
-            <div>
-                <h5 class="text-white font-bold mb-3">Company</h5>
-                <ul class="space-y-2">
-                    <li><a href="#" class="hover:text-white">Home</a></li>
-                    <li><a href="#" class="hover:text-white">Tentang Kami</a></li>
-                </ul>
-            </div>
-            <div>
-                <h5 class="text-white font-bold mb-3">Link</h5>
-                <ul class="space-y-2">
-                    <li><a href="#" class="hover:text-white">Properties</a></li>
-                    <li><a href="#" class="hover:text-white">Invest Securely</a></li>
-                </ul>
-            </div>
-            <div>
-                <h5 class="text-white font-bold mb-3">Help</h5>
-                <ul class="space-y-2">
-                    <li><a href="#" class="hover:text-white">FAQ</a></li>
-                    <li><a href="#" class="hover:text-white">Contact</a></li>
-                </ul>
-            </div>
-        </div>
-        <div class="max-w-6xl mx-auto border-t border-gray-800 pt-6 flex justify-between items-center">
-            <span>Created by Kelompok SafeAset</span>
-            <div class="space-x-4">
-                <i class="fa-brands fa-twitter hover:text-white cursor-pointer"></i>
-                <i class="fa-brands fa-facebook hover:text-white cursor-pointer"></i>
-                <i class="fa-brands fa-instagram hover:text-white cursor-pointer"></i>
-            </div>
+    <footer class="bg-navy-dark text-gray-400 py-6 px-8 mt-12 text-xs">
+        <div class="max-w-6xl mx-auto">
+            <span>Created by Kelompok 4</span>
         </div>
     </footer>
 
