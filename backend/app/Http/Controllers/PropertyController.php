@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -259,6 +260,74 @@ throw new \RuntimeException('Foto properti gagal disimpan.');
             'success',
             'Properti berhasil diajukan. Menunggu verifikasi agent.'
         );
+    }
+
+    /**
+     * Halaman publik daftar seluruh properti terverifikasi (AVAILABLE).
+     */
+    public function catalog(Request $request)
+    {
+        $filters = [
+            'q'           => trim((string) $request->query('q', '')),
+            'location'    => trim((string) $request->query('location', '')),
+            'city'        => trim((string) $request->query('city', '')),
+            'price_range' => (string) $request->query('price_range', ''),
+            'sort'        => (string) $request->query('sort', 'latest'),
+        ];
+
+        if (! DB::getSchemaBuilder()->hasTable('properties')) {
+            $properties = new LengthAwarePaginator([], 0, 9);
+            $cities = collect();
+
+            return view('properties.catalog', compact('properties', 'cities', 'filters'));
+        }
+
+        $query = Property::available()->with('seller');
+
+        if ($filters['q'] !== '') {
+            $like = '%' . addcslashes($filters['q'], '%_\\') . '%';
+            $query->where(function ($sub) use ($like) {
+                $sub->where('title', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhere('city', 'like', $like)
+                    ->orWhere('district', 'like', $like);
+            });
+        }
+
+        if ($filters['location'] !== '') {
+            $locLike = '%' . addcslashes($filters['location'], '%_\\') . '%';
+            $query->where(function ($sub) use ($locLike) {
+                $sub->where('city', 'like', $locLike)
+                    ->orWhere('district', 'like', $locLike);
+            });
+        }
+
+        if ($filters['city'] !== '') {
+            $query->where('city', $filters['city']);
+        }
+
+        match ($filters['price_range']) {
+            'under_500m' => $query->where('price', '<', 500000000),
+            '500m_1b'    => $query->whereBetween('price', [500000000, 1000000000]),
+            '1b_3b'      => $query->whereBetween('price', [1000000000, 3000000000]),
+            'above_3b'   => $query->where('price', '>', 3000000000),
+            default      => null,
+        };
+
+        match ($filters['sort']) {
+            'price_asc'  => $query->orderBy('price', 'asc')->latest('id'),
+            'price_desc' => $query->orderBy('price', 'desc')->latest('id'),
+            default      => $query->latest('id'),
+        };
+
+        $properties = $query->paginate(9)->withQueryString();
+        $cities = Property::available()
+            ->select('city')
+            ->distinct()
+            ->orderBy('city')
+            ->pluck('city');
+
+        return view('properties.catalog', compact('properties', 'cities', 'filters'));
     }
 
     /**
