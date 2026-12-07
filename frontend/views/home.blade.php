@@ -18,58 +18,7 @@
 <body class="bg-gray-50 text-gray-800 font-sans">
 
     <!-- NAVBAR -->
-    <nav class="bg-[#0f172a] text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-        <!-- Logo -->
-        <a href="{{ route('home') }}" class="flex items-center space-x-3">
-            <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-12 w-auto object-contain">
-            <div>
-                <span class="text-xl font-bold tracking-wider text-white">Safe<span class="font-light text-gray-300">Asset</span></span>
-                <p class="text-[10px] text-gray-400 -mt-1">Your Trusted Property Partner</p>
-            </div>
-        </a>
-
-        <!-- Menu Tengah -->
-        <div class="hidden md:flex space-x-8 text-sm font-medium text-gray-300">
-            <a href="{{ route('home') }}" class="text-white border-b-2 border-[#b58360] pb-1">Home</a>
-            <a href="#listings" class="hover:text-white transition">Properties</a>
-            <a href="#why" class="hover:text-white transition">Invest Securely</a>
-        @auth
-            @if(auth()->user()->isAdmin())
-                <a href="{{ route('admin.dashboard') }}" class="hover:text-white transition">Dashboard Admin</a>
-                <a href="{{ route('admin.audit.log') }}" class="hover:text-white transition">Audit Log</a>
-            @elseif(auth()->user()->isAgent())
-                <a href="{{ route('agent.dashboard') }}" class="hover:text-white transition">Dashboard Agent</a>
-            @endif
-        @endauth
-        </div>
-
-        <!-- Menu Kanan (Profil & Logout) -->
-        <div class="flex items-center space-x-4">
-            @auth
-                <span class="text-sm text-gray-300 hidden sm:inline">Halo, <b>{{ auth()->user()->username }}</b></span>
-                
-                <!-- Tombol krem berubah menjadi tombol Profil Saya saat sudah login -->
-                <a href="{{ route('profile') }}" class="bg-[#e2dacb] text-gray-900 font-semibold text-sm px-4 py-2 rounded hover:bg-[#d4c8b4] transition flex items-center space-x-2">
-                    <i class="fa-solid fa-user-circle"></i>
-                    <span>Profil Saya</span>
-                </a>
-
-                @include('partials.notification-bell')
-                <form action="{{ route('logout') }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-                </form>
-            @else
-                <!-- Saat belum login, mengarah ke halaman Login/Daftar -->
-                <a href="{{ route('auth.form') }}" class="w-9 h-9 rounded-full bg-gray-700 hover:bg-gray-600 flex items-center justify-center text-gray-200 transition" title="Login / Daftar">
-                    <i class="fa-regular fa-user text-sm"></i>
-                </a>
-                <a href="{{ route('auth.form') }}" class="bg-[#e2dacb] text-gray-900 font-semibold text-sm px-4 py-2 rounded hover:bg-[#d4c8b4] transition">
-                    Masuk / Profil
-                </a>
-            @endauth
-        </div>
-    </nav>
+    @include('partials.public-nav', ['activeNav' => 'home'])
 
    <!-- NOTIFIKASI BERHASIL LOGIN/DAFTAR (Otomatis hilang dalam 3 detik) -->
     @if(session('success'))
@@ -98,36 +47,42 @@
             </p>
 
             <!-- Search Bar -->
-            <div class="bg-white rounded-lg p-2 flex flex-col md:flex-row items-center shadow-lg max-w-3xl mx-auto text-gray-700">
+            <form action="{{ route('properties.catalog') }}" method="GET" class="bg-white rounded-lg p-2 flex flex-col md:flex-row items-center shadow-lg max-w-3xl mx-auto text-gray-700">
                 <div class="flex items-center px-4 py-2 w-full md:w-1/3 border-b md:border-b-0 md:border-r border-gray-200">
-                    <i class="fa-solid fa-magnifying-glass text-gray-400 mr-3"></i>
-                    <select class="w-full bg-transparent focus:outline-none text-sm">
-                        <option>Property Type</option>
-                        <option>Rumah Tapak</option>
-                        <option>Apartemen</option>
-                        <option>Tanah Kavling</option>
+                    <i class="fa-solid fa-tags text-gray-400 mr-3"></i>
+                    <select name="price_range" class="w-full bg-transparent focus:outline-none text-sm">
+                        <option value="">Semua Harga</option>
+                        <option value="under_500m">&lt; Rp 500 Juta</option>
+                        <option value="500m_1b">Rp 500 Juta - Rp 1 M</option>
+                        <option value="1b_3b">Rp 1 M - Rp 3 M</option>
+                        <option value="above_3b">&gt; Rp 3 M</option>
                     </select>
                 </div>
                 <div class="flex items-center px-4 py-2 w-full md:w-1/3">
                     <i class="fa-solid fa-location-dot text-gray-400 mr-3"></i>
-                    <input type="text" placeholder="Location (City / District)" class="w-full focus:outline-none text-sm">
+                    <input type="text" name="location" placeholder="Location (City / District)" class="w-full focus:outline-none text-sm">
                 </div>
                 <div class="w-full md:w-1/3 p-1">
-                    <button class="w-full bg-gold text-white font-semibold py-2.5 px-6 rounded text-sm transition">
+                    <button type="submit" class="w-full bg-gold text-white font-semibold py-2.5 px-6 rounded text-sm transition">
                         Find Safe Properties
                     </button>
                 </div>
-            </div>
+            </form>
         </div>
     </section>
 
-    <!-- FEATURED SECURE LISTINGS (KOSONG KARENA BELUM ADA PROPERTI) -->
+    <!-- FEATURED SECURE LISTINGS -->
     <section id="listings" class="max-w-6xl mx-auto px-6 py-16">
-        <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-2">
             <h2 class="text-2xl font-bold text-gray-800">Featured Secure Listings</h2>
-            <span class="text-xs text-gray-500 flex items-center mt-2 md:mt-0">
-                <i class="fa-solid fa-shield-check text-gold mr-1"></i> Secured by Safe Asset Protocol
-            </span>
+            <div class="flex items-center space-x-4">
+                <span class="text-xs text-gray-500 flex items-center">
+                    <i class="fa-solid fa-shield-check text-gold mr-1"></i> Secured by Safe Asset Protocol
+                </span>
+                <a href="{{ route('properties.catalog') }}" class="text-xs font-semibold text-[#9a6b4c] hover:underline">
+                    Lihat Semua Properti &rarr;
+                </a>
+            </div>
         </div>
 
         @if($properties->isEmpty())
@@ -136,34 +91,13 @@
                 <div class="w-16 h-16 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-4">
                     <i class="fa-solid fa-house-lock text-2xl"></i>
                 </div>
-                <h3 class="text-lg font-semibold text-gray-700 mb-1">Belum Ada Properti yang Didaftarkan</h3>
-                <p class="text-sm text-gray-500 max-w-md mx-auto mb-6">
-                    Saat ini belum ada listing properti terverifikasi yang tersedia. Jadilah penjual pertama yang mendaftarkan properti aman di SafeAsset.
-                </p>
-                <a href="{{ auth()->check() ? (auth()->user()->isSeller() ? route('properties.create') : route('profile')) : route('auth.form') }}" class="inline-block bg-gold text-white text-sm font-medium px-6 py-2.5 rounded transition">
-                    + Daftarkan Properti Pertama
-                </a>
+                <h3 class="text-lg font-semibold text-gray-700">Belum ada properti yang tersedia.</h3>
             </div>
         @else
             <!-- Jika nanti ada properti di database, otomatis tampil di sini -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach($properties as $prop)
-                    <a href="{{ route('properties.show', $prop) }}"
-                       class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden hover:shadow-lg transition block">
-                        <div class="h-32 bg-gradient-to-br from-slate-700 via-slate-600 to-[#9a6b4c] flex items-center justify-center">
-                            <i class="fa-solid fa-house-chimney-window text-3xl text-white/40"></i>
-                        </div>
-                        <div class="p-4">
-                            <span class="text-[10px] font-bold bg-green-100 text-green-800 px-2 py-0.5 rounded uppercase">Terverifikasi</span>
-                            <h3 class="font-bold text-lg mt-2">{{ $prop->title }}</h3>
-                            <p class="text-gold font-semibold">Rp {{ number_format((float) $prop->price, 0, ',', '.') }}</p>
-                            <p class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-location-dot mr-1"></i>{{ $prop->district }}, {{ $prop->city }}</p>
-                            @if($prop->description)
-                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">{{ \Illuminate\Support\Str::limit($prop->description, 110) }}</p>
-                            @endif
-                            <span class="inline-block text-xs font-semibold text-[#9a6b4c] mt-3">Lihat Detail &rarr;</span>
-                        </div>
-                    </a>
+                    @include('partials.property-card', ['prop' => $prop])
                 @endforeach
             </div>
         @endif
@@ -177,6 +111,9 @@
                 <p class="text-xs text-gray-500 leading-relaxed">
                     Platform jual-beli properti dengan sistem rekening bersama (Escrow) dan verifikasi sertifikat berlapis.
                 </p>
+                <a href="{{ route('invest.property') }}" class="inline-block text-xs font-semibold text-[#9a6b4c] hover:underline mt-3">
+                    Pelajari Invest Property &rarr;
+                </a>
             </div>
             <div class="flex space-x-3">
                 <div class="text-gold text-2xl mt-1"><i class="fa-solid fa-user-shield"></i></div>
@@ -203,11 +140,7 @@
     </section>
 
     <!-- FOOTER -->
-    <footer class="bg-navy-dark text-gray-400 py-6 px-8 mt-12 text-xs">
-        <div class="max-w-6xl mx-auto">
-            <span>Created by Kelompok 4</span>
-        </div>
-    </footer>
+    @include('partials.public-footer')
 
 </body>
 </html>

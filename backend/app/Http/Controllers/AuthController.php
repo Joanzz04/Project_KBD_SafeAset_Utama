@@ -36,10 +36,37 @@ class AuthController extends Controller
             ? Property::where('status', 'AVAILABLE')
                 ->with('seller')
                 ->latest()
+                ->limit(6)
                 ->get()
             : collect();
 
         return view('home', compact('properties'));
+    }
+
+    // Halaman khusus Invest Property (untuk Seller mendaftarkan / mengunggah properti)
+    public function investProperty(Request $request)
+    {
+        $user = $request->user();
+        $schema = DB::getSchemaBuilder();
+
+        $agents = collect();
+        $application = null;
+        $sellerRevoked = false;
+
+        if ($user && $user->isSeller()) {
+            $agents = ($schema->hasTable('users') && $schema->hasTable('roles') && $schema->hasTable('user_roles'))
+                ? User::withActiveRole('AGENT')->orderBy('username')->get(['id', 'username'])
+                : collect();
+        } elseif ($user && ! $user->isAdmin() && ! $user->isAgent()) {
+            $application = $schema->hasTable('seller_applications')
+                ? $user->latestSellerApplication
+                : null;
+            $sellerRevoked = ($schema->hasTable('roles') && $schema->hasTable('user_roles'))
+                ? $user->roles()->where('role_name', 'SELLER')->wherePivot('status', 'REVOKED')->exists()
+                : false;
+        }
+
+        return view('invest-property', compact('agents', 'application', 'sellerRevoked'));
     }
 
     // 2. Tampilkan Halaman Login / Register

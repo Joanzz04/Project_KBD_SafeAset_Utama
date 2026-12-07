@@ -18,6 +18,8 @@ use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
+Route::get('/listings', [PropertyController::class, 'catalog'])->name('properties.catalog');
+Route::get('/invest-property', [AuthController::class, 'investProperty'])->name('invest.property');
 Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 
 // Alias GET /login: middleware `auth` Laravel mengarahkan tamu ke route bernama 'login'.
