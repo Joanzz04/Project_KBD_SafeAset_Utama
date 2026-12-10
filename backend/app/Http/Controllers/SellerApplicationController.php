@@ -9,6 +9,7 @@ use App\Models\UploadedFile;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Services\AuditLogger;
+use App\Support\SellerTerms;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -151,6 +152,8 @@ class SellerApplicationController extends Controller
             $this->audit->log('SELLER_APPLICATION_SUBMITTED', null, $user->id, null, null, [
                 'application_id' => $application->id,
                 'status'         => 'PENDING',
+                'terms_version'  => SellerTerms::VERSION,
+                'terms_accepted' => true,
             ], $request->ip());
 
             app(\App\Services\Notifier::class)->sellerApplicationSubmitted($application);

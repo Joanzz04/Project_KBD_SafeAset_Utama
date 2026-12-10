@@ -27,6 +27,8 @@ class StoreSellerApplicationRequest extends FormRequest
             ],
             'bank_account_number' => ['required', 'digits_between:6,20'],
             'bank_account_holder' => ['required', 'string', 'max:100', "regex:/^[\\pL\\s.,'\\-]+$/u"],
+                        // Wajib mencentang persetujuan Syarat & Ketentuan Penjual.
+            'terms_accepted'      => ['accepted'],
         ];
     }
 
@@ -45,6 +47,7 @@ class StoreSellerApplicationRequest extends FormRequest
             'bank_account_number.digits_between' => 'Nomor rekening harus 6-20 digit angka.',
             'bank_account_holder.required'    => 'Nama pemilik rekening wajib diisi.',
             'bank_account_holder.regex'       => 'Nama pemilik rekening hanya boleh berisi huruf dan tanda baca nama.',
+            'terms_accepted.accepted'         => 'Anda harus menyetujui Syarat & Ketentuan Penjual untuk melanjutkan.',
         ];
     }
 }
