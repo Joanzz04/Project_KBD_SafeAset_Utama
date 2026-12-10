@@ -61,6 +61,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/offers/{offer}/reject', [OfferController::class, 'reject'])->name('offers.reject');
     Route::post('/offers/{offer}/counter', [OfferController::class, 'counter'])->name('offers.counter');
     Route::post('/offers/{offer}/accept-counter', [OfferController::class, 'acceptCounter'])->name('offers.accept-counter');
+    
+    // TAMBAHAN: Buyer menawar balik
+    Route::post('/offers/{offer}/buyer-counter', [OfferController::class, 'buyerCounter'])->name('offers.buyer-counter');
+    
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
 
     // Pengajuan Seller
