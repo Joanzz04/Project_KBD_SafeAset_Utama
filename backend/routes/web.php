@@ -22,31 +22,35 @@ Route::get('/listings', [PropertyController::class, 'catalog'])->name('propertie
 Route::get('/invest-property', [AuthController::class, 'investProperty'])->name('invest.property');
 Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 
-// Alias GET /login: middleware `auth` Laravel mengarahkan tamu ke route bernama 'login'.
+// Alias GET /login
 Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.submit');
 
-// Permintaan reset kata sandi dari halaman login; diputuskan admin.
 Route::post('/password-reset-request', [PasswordResetRequestController::class, 'store'])
     ->middleware('throttle:password-reset-request')
     ->name('password.reset.request');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// ==========================================
+// RUTE DETAIL PROPERTI (DIPINDAHKAN KE ATAS)
+// ==========================================
+// Rute ini harus di atas rute /properties lainnya agar tidak bentrok
+Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
+// ==========================================
+
 // Rute untuk pengguna yang sudah login.
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
 
-    // Ganti password (wajib untuk Agent dengan password sementara).
     Route::get('/change-password', [AuthController::class, 'showChangePassword'])->name('password.change.form');
     Route::post('/change-password', [AuthController::class, 'changePassword'])->name('password.change');
 
-    // Notifikasi di dalam aplikasi.
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
 
-    // Penawaran (buyer menawar, seller menanggapi) dan transaksi.
+    // Penawaran dan transaksi
     Route::get('/my/offers', [OfferController::class, 'mine'])->name('offers.mine');
     Route::get('/seller/offers', [OfferController::class, 'received'])->name('offers.received');
     Route::post('/properties/{property}/offers', [OfferController::class, 'store'])
@@ -59,9 +63,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/offers/{offer}/accept-counter', [OfferController::class, 'acceptCounter'])->name('offers.accept-counter');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
 
-    // Pengajuan Seller oleh Buyer (KYC: NIK + KTP + rekening).
-    Route::get('/seller/apply', [SellerApplicationController::class, 'create'])
-        ->name('seller.apply');
+    // Pengajuan Seller
+    Route::get('/seller/apply', [SellerApplicationController::class, 'create'])->name('seller.apply');
     Route::post('/seller/apply', [SellerApplicationController::class, 'store'])
         ->middleware('throttle:seller-apply')
         ->name('seller.apply.store');
@@ -76,9 +79,6 @@ Route::middleware(['auth'])->group(function () {
         ->name('properties.certificate');
 });
 
-// Detail properti: publik hanya untuk listing AVAILABLE.
-Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
-
 // ==========================================
 // RUTE UNTUK AGENT
 // ==========================================
@@ -90,7 +90,7 @@ Route::prefix('agent')->name('agent.')->middleware(['auth', 'role:AGENT', 'throt
     Route::get('transactions', [AgentDashboardController::class, 'transactions'])->name('transactions');
 });
 
-// Audit log: nama route tetap `audit.log` agar view lama dan dashboard remote kompatibel.
+// Audit log
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.log');
 });
@@ -100,36 +100,25 @@ Route::middleware(['auth', 'admin'])->group(function () {
 // ==========================================
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:staff-action'])->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-
-    // Pengajuan akun hasil registrasi (persetujuan manual admin).
     Route::get('account-requests', [AdminAccountRequestController::class, 'index'])->name('account-requests.index');
     Route::post('account-requests/{user}/approve', [AdminAccountRequestController::class, 'approve'])->middleware('throttle:account-review')->name('account-requests.approve');
     Route::post('account-requests/{user}/reject', [AdminAccountRequestController::class, 'reject'])->middleware('throttle:account-review')->name('account-requests.reject');
-
-    // Permintaan reset kata sandi (diajukan dari halaman login).
     Route::get('password-resets', [AdminPasswordResetController::class, 'index'])->name('password-resets.index');
     Route::post('password-resets/{id}/approve', [AdminPasswordResetController::class, 'approve'])->middleware('throttle:account-review')->name('password-resets.approve');
     Route::post('password-resets/{id}/reject', [AdminPasswordResetController::class, 'reject'])->middleware('throttle:account-review')->name('password-resets.reject');
-
     Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
     Route::post('users/{user}/revoke-seller', [AdminUserController::class, 'revokeSeller'])->name('users.revoke-seller');
     Route::post('users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->middleware('throttle:account-review')->name('users.reset-password');
     Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit.log');
-
-    // Manajemen Agent
     Route::get('agents', [AdminAgentController::class, 'index'])->name('agents.index');
     Route::get('agents/create', [AdminAgentController::class, 'create'])->name('agents.create');
     Route::post('agents', [AdminAgentController::class, 'store'])->name('agents.store');
     Route::delete('agents/{user}', [AdminAgentController::class, 'destroy'])->name('agents.destroy');
-
-    // Daftar pengajuan Seller (KYC).
     Route::get('seller-applications', [AdminSellerApplicationController::class, 'index'])->name('seller-applications.index');
     Route::get('seller-applications/{application}', [AdminSellerApplicationController::class, 'show'])->name('seller-applications.show');
     Route::get('seller-applications/{application}/ktp', [AdminSellerApplicationController::class, 'ktp'])->name('seller-applications.ktp');
     Route::post('seller-applications/{application}/approve', [AdminSellerApplicationController::class, 'approve'])->name('seller-applications.approve');
     Route::post('seller-applications/{application}/reject', [AdminSellerApplicationController::class, 'reject'])->name('seller-applications.reject');
-
-    // Verifikasi listing properti.
     Route::get('properties', [PropertyController::class, 'adminIndex'])->name('properties');
     Route::post('properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
     Route::post('properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');

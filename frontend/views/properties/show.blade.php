@@ -143,21 +143,24 @@
                     </div>
                     <div>
                         <p class="text-xs text-gray-400 uppercase tracking-wide">ID Listing</p>
-                        <p class="text-gray-700">#{{ $property->id }}</p>
+                        <!-- PERUBAHAN ANTI-IDOR: Menampilkan public_id yang acak, bukan ID angka -->
+                        <p class="text-gray-700 font-mono text-xs">#{{ substr($property->public_id, 0, 8) }}</p>
                     </div>
 
+                    {{-- FORM PENAWARAN BUYER --}}
                     @auth
                         @if($property->status === 'AVAILABLE' && auth()->user()->hasRole('BUYER'))
-                            <div class="pt-3 border-t border-gray-200">
+                            <div class="pt-3 border-t border-gray-200 mt-3">
                                 <p class="text-xs text-gray-400 uppercase tracking-wide mb-2">Ajukan Penawaran</p>
-                                @if($myOffer)
+                                
+                                @if(isset($myOffer) && $myOffer)
                                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
                                         @if($myOffer->status === 'COUNTERED')
                                             Penjual mengajukan tawaran balik sebesar <b>Rp {{ number_format((float) $myOffer->counter_price, 0, ',', '.') }}</b>.
                                         @else
                                             Tawaran Anda <b>Rp {{ number_format((float) $myOffer->offer_price, 0, ',', '.') }}</b> sedang menunggu tanggapan penjual.
                                         @endif
-                                        <a href="{{ route('offers.mine') }}" class="underline font-semibold">Lihat penawaran saya</a>
+                                        <a href="{{ route('offers.mine') }}" class="underline font-semibold block mt-1">Lihat penawaran saya</a>
                                     </div>
                                 @else
                                     <form action="{{ route('offers.store', $property) }}" method="POST" class="space-y-2">
@@ -176,9 +179,10 @@
                         @endif
                     @endauth
 
+                    {{-- PESAN LOGIN UNTUK GUEST --}}
                     @guest
                         @if($property->status === 'AVAILABLE')
-                            <div class="pt-3 border-t border-gray-200">
+                            <div class="pt-3 border-t border-gray-200 mt-3">
                                 <a href="{{ route('auth.form') }}" class="block text-center text-xs font-semibold text-[#9a6b4c] hover:underline">
                                     Masuk sebagai pembeli untuk mengajukan penawaran
                                 </a>
@@ -186,6 +190,7 @@
                         @endif
                     @endguest
 
+                    {{-- INFO PRIVAT UNTUK SELLER/ADMIN --}}
                     @auth
                         @if(auth()->id() === $property->seller_id || auth()->user()->isAdmin())
                             <div class="pt-3 border-t border-gray-200">

@@ -9,6 +9,7 @@ class Property extends Model
     protected $table = 'properties';
 
     protected $fillable = [
+        'public_id', // <-- TAMBAHAN UNTUK ANTI-IDOR
         'seller_id',
         'title',
         'price',
@@ -35,6 +36,14 @@ class Property extends Model
             'updated_at'             => 'datetime',
         ];
     }
+
+    // --- TAMBAHAN UNTUK ANTI-IDOR ---
+    // Memaksa Laravel menggunakan public_id di URL, bukan ID angka
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+    // --------------------------------
 
     // Relasi ke Penjual (User)
     public function seller()
