@@ -7,15 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 class Offer extends Model
 {
     public const STATUS_SUBMITTED = 'SUBMITTED';
-
     public const STATUS_COUNTERED = 'COUNTERED';
-
     public const STATUS_ACCEPTED = 'ACCEPTED';
-
     public const STATUS_REJECTED = 'REJECTED';
-
     public const STATUS_WITHDRAWN = 'WITHDRAWN';
-
     public const STATUS_EXPIRED = 'EXPIRED';
 
     public const VALIDITY_HOURS = 72;
@@ -50,6 +45,12 @@ class Offer extends Model
     public function buyer()
     {
         return $this->belongsTo(User::class, 'buyer_id');
+    }
+
+    // --- TAMBAHAN: Relasi ke Riwayat Negosiasi ---
+    public function negotiations()
+    {
+        return $this->hasMany(OfferNegotiation::class)->orderBy('created_at', 'asc');
     }
 
     public function isSubmitted(): bool
