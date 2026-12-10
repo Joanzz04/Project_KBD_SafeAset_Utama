@@ -17,7 +17,10 @@
 </head>
 <body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col">
 
-    <!-- NAVBAR UNIVERSAL -->
+    <!-- NAVBAR: admin memakai navbar bersama, role lain memakai navbar universal -->
+    @if(auth()->check() && auth()->user()->isAdmin())
+        @include('partials.admin-nav')
+    @else
     <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
         <a href="{{ auth()->check() && auth()->user()->isAdmin() ? route('admin.dashboard') : route('home') }}" class="flex items-center space-x-3">
             <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-12 w-auto object-contain">
@@ -32,19 +35,8 @@
                 @unless(auth()->user()->isAdmin())
                     <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
                 @endunless
-
-                <!-- Menu Khusus Admin -->
-                @if(auth()->user()->isAdmin())
-                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard</a>
-                    <a href="{{ route('admin.account-requests.index') }}" class="{{ request()->routeIs('admin.account-requests.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Pengajuan Akun</a>
-                    <a href="{{ route('admin.password-resets.index') }}" class="text-gray-300 hover:text-white transition">Permintaan Reset</a>
-                    <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Daftar Akun</a>
-                    <a href="{{ route('admin.audit.log') }}" class="{{ request()->routeIs('admin.audit.log') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Audit Log</a>
-                    <a href="{{ route('admin.agents.index') }}" class="{{ request()->routeIs('admin.agents.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Kelola Agent</a>
-                    <a href="{{ route('admin.seller-applications.index') }}" class="{{ request()->routeIs('admin.seller-applications.*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Verifikasi Seller</a>
-                    <span class="text-xs bg-[#9a6b4c] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
                 <!-- Menu Khusus Agent -->
-                @elseif(auth()->user()->isAgent())
+                @if(auth()->user()->isAgent())
                     <a href="{{ route('agent.dashboard') }}" class="{{ request()->routeIs('agent.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard Agent</a>
                     <a href="{{ route('agent.listings') }}" class="{{ request()->routeIs('agent.listings*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Validasi Listing</a>
                     <span class="text-xs bg-blue-600 text-white px-2 py-1 rounded uppercase tracking-wide">Agent</span>
@@ -67,6 +59,7 @@
             @endauth
         </div>
     </nav>
+    @endif
 
     <!-- Notifikasi Flash -->
     @if(session('success'))

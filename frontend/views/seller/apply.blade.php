@@ -214,9 +214,10 @@
                     div.className = 'px-4 py-2 cursor-pointer text-sm text-gray-700 hover:bg-gray-100';
                     div.textContent = bank;
                     
+                    // SAAT DIKLIK DARI DAFTAR, BARU SIMPAN KE HIDDEN INPUT
                     div.addEventListener('click', function() {
                         searchInput.value = bank;
-                        hiddenInput.value = bank;
+                        hiddenInput.value = bank; 
                         dropdown.classList.add('hidden');
                         errorMsg.classList.add('hidden'); 
                         searchInput.classList.remove('border-red-500'); 
@@ -228,18 +229,18 @@
                 dropdown.classList.remove('hidden');
             }
 
-            // Event saat mengetik
+            // SAAT MENGETIK MANUAL: KOSONGKAN HIDDEN INPUT
             searchInput.addEventListener('input', function() {
-                hiddenInput.value = this.value; 
+                hiddenInput.value = ''; // <--- PERUBAHAN PENTING DI SINI
+                errorMsg.classList.add('hidden'); 
+                searchInput.classList.remove('border-red-500');
                 renderDropdown(this.value);
             });
 
-            // Event saat input diklik
             searchInput.addEventListener('focus', function() {
                 renderDropdown(this.value);
             });
 
-            // Tutup dropdown jika klik di luar
             document.addEventListener('click', function(e) {
                 if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
                     dropdown.classList.add('hidden');
@@ -249,8 +250,7 @@
             // VALIDASI SAAT FORM DISUBMIT
             form.addEventListener('submit', function(e) {
                 if (!bankList.includes(searchInput.value)) {
-                    e.preventDefault(); // Cegah form terkirim
-                    
+                    e.preventDefault(); 
                     errorMsg.classList.remove('hidden');
                     searchInput.classList.add('border-red-500');
                     searchInput.focus();
