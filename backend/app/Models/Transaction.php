@@ -52,4 +52,10 @@ class Transaction extends Model
     {
         return $this->belongsTo(User::class, 'agent_id');
     }
+
+    // --- TAMBAHAN: Relasi ke Escrow ---
+    public function escrowAccount()
+    {
+        return $this->hasOne(EscrowAccount::class, 'transaction_id');
+    }
 }

@@ -37,7 +37,7 @@
     <main class="max-w-4xl w-full mx-auto px-6 py-10">
         <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
             <div class="bg-navy text-white p-6">
-                <h1 class="text-xl font-bold">Transaksi</h1>
+                <h1 class="text-xl font-bold">Daftar Transaksi</h1>
                 <p class="text-sm text-gray-300 mt-1">Transaksi yang dimulai setelah tawaran diterima.</p>
             </div>
 
@@ -58,7 +58,36 @@
                             <p class="text-sm mt-1">Nilai transaksi: <b class="text-[#9a6b4c]">Rp {{ number_format((float) $t->agreed_price, 0, ',', '.') }}</b></p>
                             <p class="text-[11px] text-gray-400 mt-0.5">Dimulai {{ $t->created_at->locale('id')->diffForHumans() }}</p>
                         </div>
-                        <span class="text-xs font-semibold px-2.5 py-1 rounded {{ $b[1] }} self-start sm:self-center">{{ $b[0] }}</span>
+                        <div class="flex flex-col items-end gap-2">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded {{ $b[1] }}">{{ $b[0] }}</span>
+                            
+                            {{-- Aksi Buyer: Hubungi Agent via WA --}}
+                            @if($isBuyer && $t->status === 'AWAITING_ESCROW')
+                                @php
+                                    $agentPhone = $t->agent?->phone ?? '';
+                                    $waNumber = preg_replace('/^0/', '62', $agentPhone);
+                                    $pesan = "Halo Agen " . $t->agent?->username . ", saya Buyer " . auth()->user()->username . " ingin mengirim bukti transfer untuk Transaksi #" . $t->id . " sebesar Rp " . number_format($t->agreed_price, 0, ',', '.') . ".";
+                                    $waLink = "https://wa.me/" . $waNumber . "?text=" . urlencode($pesan);
+                                @endphp
+                                <a href="{{ $waLink }}" target="_blank" class="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded inline-block">
+                                    <i class="fa-brands fa-whatsapp mr-1"></i> Hubungi Agent
+                                </a>
+                            @endif
+
+                            {{-- Aksi Agent: Konfirmasi Dana --}}
+                            @if(auth()->user()->isAgent() && $t->status === 'AWAITING_ESCROW')
+                                <form action="{{ route('transactions.confirm-funds', $t) }}" method="POST">@csrf
+                                    <button class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded">Konfirmasi Dana Masuk</button>
+                                </form>
+                            @endif
+
+                            {{-- Aksi Admin: Lepas Dana --}}
+                            @if(auth()->user()->isAdmin() && $t->status === 'IN_VERIFICATION')
+                                <form action="{{ route('transactions.release', $t) }}" method="POST">@csrf
+                                    <button class="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded">Setujui Pelepasan Dana</button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 @empty
                     <p class="px-6 py-12 text-center text-sm text-gray-500">Belum ada transaksi.</p>

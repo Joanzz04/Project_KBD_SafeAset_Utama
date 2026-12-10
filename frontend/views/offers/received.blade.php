@@ -45,57 +45,57 @@
                 @forelse($offers as $offer)
                     @php
                         $b = $offerBadge[$offer->display_status] ?? [$offer->display_status, 'bg-gray-100 text-gray-700'];
-                        $listPrice = (float) $offer->property?->price;
-                        $diff = $listPrice > 0 ? (((float) $offer->offer_price - $listPrice) / $listPrice) * 100 : null;
                     @endphp
                     <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div class="min-w-0">
                             <p class="font-bold text-gray-900">{{ $offer->property?->title ?? 'Listing' }}</p>
-                            <p class="text-xs text-gray-500 mt-0.5">Dari <b>{{ $offer->buyer?->username ?? 'pembeli' }}</b> &middot; Harga listing Rp {{ number_format($listPrice, 0, ',', '.') }}</p>
+                            <p class="text-xs text-gray-500 mt-0.5">Dari <b>{{ $offer->buyer?->username }}</b></p>
+                            
                             <p class="text-sm mt-1">
-                                Tawaran: <b class="text-[#9a6b4c]">Rp {{ number_format((float) $offer->offer_price, 0, ',', '.') }}</b>
-                                @if($diff !== null)
-                                    <span class="text-xs {{ $diff >= 0 ? 'text-green-600' : 'text-red-600' }}">({{ $diff >= 0 ? '+' : '' }}{{ number_format($diff, 1, ',', '.') }}%)</span>
+                                @if($offer->status === 'COUNTERED')
+                                    Tawaran Anda: <b class="text-blue-700">Rp {{ number_format((float) $offer->counter_price, 0, ',', '.') }}</b>
+                                @else
+                                    Tawaran Pembeli: <b class="text-[#9a6b4c]">Rp {{ number_format((float) $offer->offer_price, 0, ',', '.') }}</b>
                                 @endif
                             </p>
-                            <p class="text-[11px] text-gray-400 mt-0.5">{{ $offer->created_at->locale('id')->diffForHumans() }}</p>
-                            @if(in_array($offer->status, ['SUBMITTED', 'COUNTERED']) && $offer->expires_at)
-                                <p class="text-[11px] text-gray-500 mt-0.5">Berlaku sampai {{ $offer->expires_at->locale('id')->translatedFormat('d M Y H:i') }} WIB</p>
-                            @endif
-                            @if($offer->counter_price)
-                                <p class="text-xs text-blue-700 mt-1">Tawar-balik: <b>Rp {{ number_format((float) $offer->counter_price, 0, ',', '.') }}</b></p>
-                            @endif
+
+                            <button type="button" class="text-xs text-blue-600 hover:underline mt-1" onclick="document.getElementById('history-{{ $offer->id }}').classList.toggle('hidden')">
+                                <i class="fa-solid fa-clock-rotate-left mr-1"></i> Lihat Riwayat
+                            </button>
+
+                            <div id="history-{{ $offer->id }}" class="hidden mt-2 bg-gray-50 p-3 rounded text-xs space-y-2 border">
+                                @foreach($offer->negotiations as $nego)
+                                    <div class="flex justify-between border-b pb-1">
+                                        <span class="font-semibold">{{ $nego->actor_role }}</span>
+                                        <span>Rp {{ number_format($nego->price, 0, ',', '.') }}</span>
+                                        <span class="text-gray-400">{{ $nego->created_at->format('d M H:i') }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
+                        
                         <div class="flex items-center space-x-3">
                             <span class="text-xs font-semibold px-2.5 py-1 rounded {{ $b[1] }}">{{ $b[0] }}</span>
-                            @if($offer->status === 'SUBMITTED' && $offer->expires_at?->isFuture())
-                                <form action="{{ route('offers.accept', $offer) }}" method="POST"
-                                      onsubmit="return confirm('Terima tawaran ini? Transaksi akan dimulai, listing menjadi Dipesan, dan tawaran lain otomatis ditolak.');">
-                                    @csrf
-                                    <button type="submit" class="bg-green-700 hover:bg-green-800 text-white text-xs font-semibold px-3 py-1.5 rounded transition">Terima</button>
+                            
+                            @if($offer->status === 'SUBMITTED')
+                                <form action="{{ route('offers.accept', $offer) }}" method="POST" class="inline">@csrf <button class="bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded">Terima</button></form>
+                                <form action="{{ route('offers.reject', $offer) }}" method="POST" class="inline">@csrf <button class="bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded">Tolak</button></form>
+                                <form action="{{ route('offers.counter', $offer) }}" method="POST" class="inline flex items-center gap-1">@csrf 
+                                    <input type="number" name="counter_price" required placeholder="Harga balik" class="w-24 border border-gray-300 rounded px-2 py-1 text-xs">
+                                    <button type="submit" class="bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded">Tawar Balik</button>
                                 </form>
-                                <form action="{{ route('offers.reject', $offer) }}" method="POST"
-                                      onsubmit="return confirm('Tolak tawaran ini?');">
-                                    @csrf
-                                    <button type="submit" class="bg-red-700 hover:bg-red-800 text-white text-xs font-semibold px-3 py-1.5 rounded transition">Tolak</button>
-                                </form>
-                                <form action="{{ route('offers.counter', $offer) }}" method="POST" class="flex items-center gap-1"
-                                      onsubmit="return confirm('Kirim tawaran balik ini dengan masa berlaku 72 jam?');">
-                                    @csrf
-                                    <label for="counter_price_{{ $offer->id }}" class="sr-only">Harga tawar-balik</label>
-                                    <input id="counter_price_{{ $offer->id }}" name="counter_price" type="number" min="1" step="0.01" required placeholder="Harga balik"
-                                           class="w-32 border border-gray-300 rounded px-2 py-1 text-xs">
-                                    <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded transition">Tawar balik</button>
-                                </form>
-                            @elseif($offer->display_status === 'COUNTERED')
+                            @elseif($offer->status === 'COUNTERED')
                                 <span class="text-xs text-blue-700 font-medium">Menunggu tanggapan pembeli</span>
                             @elseif($offer->status === 'ACCEPTED')
-                                <a href="{{ route('transactions.index') }}" class="text-xs text-[#9a6b4c] hover:underline font-semibold">Lihat transaksi</a>
+                                <div class="text-right">
+                                    <p class="text-xs text-blue-700 font-medium mb-1">Menunggu Pembayaran Pembeli</p>
+                                    <a href="{{ route('transactions.index') }}" class="text-xs text-blue-600 hover:underline font-semibold">Lihat Detail Transaksi</a>
+                                </div>
                             @endif
                         </div>
                     </div>
                 @empty
-                    <p class="px-6 py-12 text-center text-sm text-gray-500">Belum ada penawaran untuk listing Anda.</p>
+                    <p class="px-6 py-12 text-center text-sm text-gray-500">Belum ada penawaran.</p>
                 @endforelse
             </div>
 

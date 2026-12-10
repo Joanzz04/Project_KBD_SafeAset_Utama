@@ -18,13 +18,11 @@ use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
-// Syarat & Ketentuan Penjual (publik, boleh dibaca sebelum login).
 Route::view('/syarat-ketentuan-penjual', 'seller.terms')->name('seller.terms');
 Route::get('/listings', [PropertyController::class, 'catalog'])->name('properties.catalog');
 Route::get('/invest-property', [AuthController::class, 'investProperty'])->name('invest.property');
 Route::get('/auth', [AuthController::class, 'showAuthForm'])->name('auth.form');
 
-// Alias GET /login
 Route::get('/login', fn () => redirect()->route('auth.form'))->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.submit');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register')->name('register.submit');
@@ -34,14 +32,9 @@ Route::post('/password-reset-request', [PasswordResetRequestController::class, '
     ->name('password.reset.request');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// ==========================================
-// RUTE DETAIL PROPERTI (DIPINDAHKAN KE ATAS)
-// ==========================================
-// Rute ini harus di atas rute /properties lainnya agar tidak bentrok
+// Rute Detail Properti (Harus di atas rute /properties lainnya)
 Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
-// ==========================================
 
-// Rute untuk pengguna yang sudah login.
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
 
@@ -63,11 +56,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/offers/{offer}/reject', [OfferController::class, 'reject'])->name('offers.reject');
     Route::post('/offers/{offer}/counter', [OfferController::class, 'counter'])->name('offers.counter');
     Route::post('/offers/{offer}/accept-counter', [OfferController::class, 'acceptCounter'])->name('offers.accept-counter');
-    
-    // TAMBAHAN: Buyer menawar balik
     Route::post('/offers/{offer}/buyer-counter', [OfferController::class, 'buyerCounter'])->name('offers.buyer-counter');
     
+    // Rute Transaksi (Escrow)
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::post('/transactions/{transaction}/pay', [TransactionController::class, 'pay'])->name('transactions.pay');
+    Route::post('/transactions/{transaction}/confirm-funds', [TransactionController::class, 'confirmFunds'])->name('transactions.confirm-funds');
+    Route::post('/transactions/{transaction}/release', [TransactionController::class, 'release'])->name('transactions.release');
 
     // Pengajuan Seller
     Route::get('/seller/apply', [SellerApplicationController::class, 'create'])->name('seller.apply');

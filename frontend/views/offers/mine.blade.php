@@ -48,52 +48,55 @@
                     @endphp
                     <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div class="min-w-0">
-                            @if($offer->property?->status === 'AVAILABLE')
-                                <a href="{{ route('properties.show', $offer->property) }}" class="font-bold text-gray-900 hover:text-[#9a6b4c]">{{ $offer->property->title }}</a>
-                            @else
-                                <p class="font-bold text-gray-900">{{ $offer->property?->title ?? 'Listing' }}</p>
-                            @endif
+                            <p class="font-bold text-gray-900">{{ $offer->property?->title ?? 'Listing' }}</p>
                             <p class="text-xs text-gray-500 mt-0.5">
                                 {{ $offer->property?->district }}, {{ $offer->property?->city }}
                                 &middot; Harga listing Rp {{ number_format((float) $offer->property?->price, 0, ',', '.') }}
                             </p>
-                            <p class="text-sm mt-1">Tawaran Anda: <b class="text-[#9a6b4c]">Rp {{ number_format((float) $offer->offer_price, 0, ',', '.') }}</b></p>
-                            <p class="text-[11px] text-gray-400 mt-0.5">{{ $offer->created_at->locale('id')->diffForHumans() }}</p>
-                            @if(in_array($offer->status, ['SUBMITTED', 'COUNTERED']) && $offer->expires_at)
-                                <p class="text-[11px] text-gray-500 mt-0.5">Berlaku sampai {{ $offer->expires_at->locale('id')->translatedFormat('d M Y H:i') }} WIB</p>
-                            @endif
-                            @if($offer->counter_price)
-                                <p class="text-xs text-blue-700 mt-1">Tawar-balik penjual: <b>Rp {{ number_format((float) $offer->counter_price, 0, ',', '.') }}</b></p>
-                            @endif
+                            
+                            <p class="text-sm mt-1">
+                                @if($offer->status === 'COUNTERED')
+                                    Tawaran Penjual: <b class="text-blue-700">Rp {{ number_format((float) $offer->counter_price, 0, ',', '.') }}</b>
+                                @else
+                                    Tawaran Anda: <b class="text-[#9a6b4c]">Rp {{ number_format((float) $offer->offer_price, 0, ',', '.') }}</b>
+                                @endif
+                            </p>
+
+                            <button type="button" class="text-xs text-blue-600 hover:underline mt-1" onclick="document.getElementById('history-{{ $offer->id }}').classList.toggle('hidden')">
+                                <i class="fa-solid fa-clock-rotate-left mr-1"></i> Lihat Riwayat
+                            </button>
+
+                            <div id="history-{{ $offer->id }}" class="hidden mt-2 bg-gray-50 p-3 rounded text-xs space-y-2 border">
+                                @foreach($offer->negotiations as $nego)
+                                    <div class="flex justify-between border-b pb-1">
+                                        <span class="font-semibold">{{ $nego->actor_role }}</span>
+                                        <span>Rp {{ number_format($nego->price, 0, ',', '.') }}</span>
+                                        <span class="text-gray-400">{{ $nego->created_at->format('d M H:i') }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
+                        
                         <div class="flex items-center space-x-3">
                             <span class="text-xs font-semibold px-2.5 py-1 rounded {{ $b[1] }}">{{ $b[0] }}</span>
-                            @if($offer->status === 'SUBMITTED' && $offer->expires_at?->isFuture())
-                                <form action="{{ route('offers.withdraw', $offer) }}" method="POST"
-                                      onsubmit="return confirm('Batalkan penawaran ini?');">
-                                    @csrf
-                                    <button type="submit" class="text-xs text-red-600 hover:underline font-semibold">Batalkan</button>
+                            
+                            @if($offer->status === 'COUNTERED')
+                                <form action="{{ route('offers.accept-counter', $offer) }}" method="POST" class="inline">@csrf <button class="bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded">Terima</button></form>
+                                <form action="{{ route('offers.buyer-counter', $offer) }}" method="POST" class="inline flex items-center gap-1">@csrf 
+                                    <input type="number" name="counter_price" required placeholder="Harga balik" class="w-24 border border-gray-300 rounded px-2 py-1 text-xs">
+                                    <button type="submit" class="bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded">Tawar Balik</button>
                                 </form>
-                            @elseif($offer->display_status === 'COUNTERED')
-                                <form action="{{ route('offers.accept-counter', $offer) }}" method="POST"
-                                      onsubmit="return confirm('Terima tawaran balik ini dan mulai transaksi?');">
-                                    @csrf
-                                    <button type="submit" class="bg-green-700 hover:bg-green-800 text-white text-xs font-semibold px-3 py-1.5 rounded transition">Terima tawaran</button>
-                                </form>
-                                <form action="{{ route('offers.withdraw', $offer) }}" method="POST"
-                                      onsubmit="return confirm('Tolak tawaran balik dan batalkan penawaran ini?');">
-                                    @csrf
-                                    <button type="submit" class="text-xs text-red-600 hover:underline font-semibold">Tolak tawaran</button>
-                                </form>
-                            @elseif($offer->display_status === 'EXPIRED' && $offer->property?->status === 'AVAILABLE')
-                                <a href="{{ route('properties.show', $offer->property) }}" class="text-xs text-[#9a6b4c] hover:underline font-semibold">Ajukan penawaran baru</a>
+                            @elseif($offer->status === 'SUBMITTED')
+                                <span class="text-xs text-gray-500">Menunggu Penjual</span>
                             @elseif($offer->status === 'ACCEPTED')
-                                <a href="{{ route('transactions.index') }}" class="text-xs text-[#9a6b4c] hover:underline font-semibold">Lihat transaksi</a>
+                                <a href="{{ route('transactions.index') }}" class="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded">
+                                    Lanjut ke Pembayaran Escrow
+                                </a>
                             @endif
                         </div>
                     </div>
                 @empty
-                    <p class="px-6 py-12 text-center text-sm text-gray-500">Anda belum mengajukan penawaran. Buka detail listing yang tayang untuk menawar.</p>
+                    <p class="px-6 py-12 text-center text-sm text-gray-500">Anda belum mengajukan penawaran.</p>
                 @endforelse
             </div>
 
