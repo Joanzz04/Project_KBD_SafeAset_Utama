@@ -30,6 +30,7 @@
             <a href="{{ route('profile') }}" class="text-sm text-gray-300 hover:text-white transition">
                 <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Profil
             </a>
+            @include('partials.notification-bell')
             <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
@@ -157,10 +158,48 @@
                             </div>
                         </fieldset>
 
-                        <button type="submit" class="w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-sm transition shadow">
+                        <fieldset class="space-y-3">
+                            <legend class="text-lg font-bold text-gray-800 border-b pb-2 w-full">Syarat &amp; Ketentuan</legend>
+
+                            <div class="border border-gray-200 rounded-lg bg-gray-50 p-4 max-h-56 overflow-y-auto" tabindex="0"
+                                 aria-label="Syarat dan Ketentuan Penjual">
+                                @include('partials.seller-terms')
+                            </div>
+                            <p class="text-xs">
+                                <a href="{{ route('seller.terms') }}" target="_blank" rel="noopener"
+                                   class="text-[#9a6b4c] font-semibold hover:underline">
+                                    Buka di halaman penuh <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
+                                </a>
+                            </p>
+
+                            <label class="flex items-start space-x-2 text-sm">
+                                <input type="checkbox" id="terms_accepted" name="terms_accepted" value="1" class="mt-1" required>
+                                <span>Saya telah membaca, memahami, dan menyetujui Syarat &amp; Ketentuan Penjual
+                                    (versi {{ \App\Support\SellerTerms::VERSION }}).</span>
+                            </label>
+                            @error('terms_accepted') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                        </fieldset>
+
+                        <button type="submit" id="seller-submit" class="w-full bg-gold text-white font-semibold py-2.5 px-4 rounded text-sm transition shadow">
                             Kirim Pengajuan
                         </button>
                     </form>
+
+                    <script>
+                        // Tombol kirim aktif hanya setelah S&K dicentang. Server tetap memvalidasi.
+                        (function () {
+                            var box = document.getElementById('terms_accepted');
+                            var btn = document.getElementById('seller-submit');
+                            if (!box || !btn) return;
+                            function sync() {
+                                btn.disabled = !box.checked;
+                                btn.classList.toggle('opacity-50', !box.checked);
+                                btn.classList.toggle('cursor-not-allowed', !box.checked);
+                            }
+                            box.addEventListener('change', sync);
+                            sync();
+                        })();
+                    </script>
                 @endif
             </div>
         </div>
@@ -189,10 +228,13 @@
 
             // Elemen DOM
             const searchInput = document.getElementById('bank_search');
+            if (!searchInput) { return; } // halaman tanpa form (mis. pengajuan sedang diproses)
             const hiddenInput = document.getElementById('bank_name_value');
             const dropdown = document.getElementById('bank_dropdown');
             const errorMsg = document.getElementById('bank_error_msg');
-            const form = document.querySelector('form');
+            // Form pengajuan itu sendiri. JANGAN pakai document.querySelector('form'): itu mengambil
+            // form pertama di halaman, yaitu form Logout di navbar.
+            const form = searchInput.closest('form');
 
             // Set nilai awal jika ada old value
             if(hiddenInput.value) {

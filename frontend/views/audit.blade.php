@@ -15,30 +15,7 @@
 <body class="bg-gray-50 text-gray-800 font-sans">
 
 <!-- NAVBAR -->
-<nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3">
-        <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
-        <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
-    </a>
-    <div class="flex items-center space-x-6 text-sm">
-        <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-        <a href="{{ route('admin.users.index') }}" class="text-gray-300 hover:text-white transition">Daftar Akun</a>
-        <a href="{{ route('admin.audit.log') }}" class="text-white border-b-2 border-[#b58360] pb-1">Audit Log</a>
-        <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
-        @auth
-            <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
-            <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
-            @include('partials.notification-bell')
-            <form action="{{ route('logout') }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-            </form>
-        @else
-            <a href="{{ route('auth.form') }}" class="bg-[#e2dacb] text-gray-900 font-semibold px-4 py-2 rounded hover:bg-[#d4c8b4] transition">Masuk</a>
-        @endauth
-    </div>
-</nav>
+@include('partials.admin-nav')
 
 <main class="max-w-7xl mx-auto px-6 py-8">
 
