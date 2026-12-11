@@ -15,44 +15,7 @@
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans">
 
-<nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ auth()->check() && auth()->user()->isAdmin() ? route('admin.dashboard') : route('home') }}" class="flex items-center space-x-3">
-        <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
-        <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
-    </a>
-    <div class="flex items-center space-x-6 text-sm">
-        @if(auth()->check() && auth()->user()->isAdmin())
-            <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-            <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
-            <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
-            @include('partials.notification-bell')
-            <form action="{{ route('logout') }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-            </form>
-        @else
-            <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
-            @auth
-                @if(auth()->user()->isSeller())
-                    <a href="{{ route('properties.index') }}" class="text-gray-300 hover:text-white transition">Listing Saya</a>
-                    <a href="{{ route('offers.received') }}" class="text-gray-300 hover:text-white transition">Penawaran Masuk</a>
-                    <a href="{{ route('transactions.index') }}" class="text-gray-300 hover:text-white transition">Transaksi</a>
-                @elseif(auth()->user()->hasRole('BUYER'))
-                    <a href="{{ route('offers.mine') }}" class="text-gray-300 hover:text-white transition">Penawaran Saya</a>
-                    <a href="{{ route('transactions.index') }}" class="text-gray-300 hover:text-white transition">Transaksi</a>
-                @endif
-                <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
-                @include('partials.notification-bell')
-                <form action="{{ route('logout') }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-                </form>
-            @else
-                <a href="{{ route('auth.form') }}" class="text-gray-300 hover:text-white transition">Masuk / Daftar</a>
-            @endauth
-        @endif
-    </div>
-</nav>
+@include('partials.main-nav')
 
 <main class="max-w-5xl mx-auto px-6 py-10">
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Property extends Model
 {
@@ -26,6 +27,15 @@ class Property extends Model
     protected $hidden = [
         'certificate_number_blind_index',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function ($property) {
+            if (empty($property->public_id)) {
+                $property->public_id = (string) Str::uuid();
+            }
+        });
+    }
 
     protected function casts(): array
     {

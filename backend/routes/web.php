@@ -32,6 +32,7 @@ Route::post('/password-reset-request', [PasswordResetRequestController::class, '
     ->name('password.reset.request');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
 
@@ -67,6 +68,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:seller-apply')
         ->name('seller.apply.store');
 
+
     // Listing properti milik Seller (HARUS DI ATAS RUTE DINAMIS)
     Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('/properties/create', [PropertyController::class, 'create'])->name('properties.create');
@@ -75,6 +77,28 @@ Route::middleware(['auth'])->group(function () {
         ->name('properties.store');
     Route::get('/properties/{property}/certificate', [PropertyController::class, 'certificate'])
         ->name('properties.certificate');
+
+    // Listing properti milik Seller.
+    // Listing properti milik Seller.
+Route::get('/properties', [PropertyController::class, 'index'])
+    ->name('properties.index');
+
+// Form tambah properti
+Route::get('/properties/create', [PropertyController::class, 'create'])
+    ->name('properties.create');
+
+// Simpan properti
+Route::post('/properties', [PropertyController::class, 'store'])
+    ->middleware('throttle:property-create')
+    ->name('properties.store');
+
+// Sertifikat properti
+Route::get('/properties/{property}/certificate', [PropertyController::class, 'certificate'])
+    ->name('properties.certificate');
+
+// Detail properti — letakkan paling bawah
+Route::get('/properties/{property}', [PropertyController::class, 'show'])
+    ->name('properties.show');
 });
 
 // ==========================================

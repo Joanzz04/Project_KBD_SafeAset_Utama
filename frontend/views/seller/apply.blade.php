@@ -15,28 +15,10 @@
         .bg-gold:hover { background-color: #82583d; }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col justify-between">
+<body class="bg-gray-50 font-sans flex flex-col min-h-screen">
 
     <!-- NAVBAR -->
-    <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-        <a href="{{ route('home') }}" class="flex items-center space-x-3">
-            <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-12 w-auto object-contain">
-            <div>
-                <span class="text-xl font-bold tracking-wider text-white">Safe<span class="font-light text-gray-300">Asset</span></span>
-                <p class="text-[10px] text-gray-400 -mt-1">Your Trusted Property Partner</p>
-            </div>
-        </a>
-        <div class="flex items-center space-x-4">
-            <a href="{{ route('profile') }}" class="text-sm text-gray-300 hover:text-white transition">
-                <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Profil
-            </a>
-            @include('partials.notification-bell')
-            <form action="{{ route('logout') }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-            </form>
-        </div>
-    </nav>
+    @include('partials.main-nav')
 
     @if(session('success'))
         <div class="bg-green-600 text-white text-center py-2.5 text-sm font-medium">{{ session('success') }}</div>
@@ -205,8 +187,25 @@
         </div>
     </main>
 
-    <footer class="bg-navy-dark text-gray-400 text-center py-4 text-xs">
-        &copy; 2026 SafeAsset Protocol. All rights reserved.
+    <!-- FOOTER RESPONSIVE -->
+    <footer class="bg-[#0f172a] text-gray-400 text-xs py-6 mt-auto w-full border-t border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        
+        <!-- KIRI: Brand & Console -->
+        <p class="flex items-center">
+            <i class="fa-solid fa-shield-alt mr-2 text-gray-500 text-sm"></i>
+            <span>
+                SafeAsset Protocol 
+                @auth
+                    — {{ auth()->user()->isAgent() ? 'Agent' : (auth()->user()->isSeller() ? 'Seller' : 'Buyer') }} Console
+                @endauth
+            </span>
+        </p>
+
+        <!-- KANAN: Copyright -->
+        <p>&copy; {{ date('Y') }} SafeAsset. All rights reserved.</p>
+        
+    </div>
     </footer>
 
     <!-- SCRIPT CUSTOM DROPDOWN & VALIDASI -->

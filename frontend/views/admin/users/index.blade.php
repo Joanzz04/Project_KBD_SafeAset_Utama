@@ -373,10 +373,24 @@
 
 @include('partials.delete-agent-modal', ['replacementAgents' => $replacementAgents])
 
-<footer class="bg-navy-dark text-gray-400 text-xs py-6 mt-10 border-t border-gray-700">
-    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between">
-        <p><i class="fa-solid fa-shield-alt mr-1"></i> SafeAsset Protocol — Manajemen Akun</p>
+<!-- FOOTER RESPONSIVE -->
+    <footer class="bg-[#0f172a] text-gray-400 text-xs py-6 mt-auto w-full border-t border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        
+        <!-- KIRI: Brand & Console -->
+        <p class="flex items-center">
+            <i class="fa-solid fa-shield-alt mr-2 text-gray-500 text-sm"></i>
+            <span>
+                SafeAsset Protocol 
+                @auth
+                    — {{ auth()->user()->isAdmin() ? 'Admin' : (auth()->user()->isAgent() ? 'Agent' : (auth()->user()->isSeller() ? 'Seller' : 'Buyer')) }} Console
+                @endauth
+            </span>
+        </p>
+
+        <!-- KANAN: Copyright -->
         <p>&copy; {{ date('Y') }} SafeAsset. All rights reserved.</p>
+        
     </div>
 </footer>
 

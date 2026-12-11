@@ -8,17 +8,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col justify-between">
+<body class="bg-gray-50 font-sans flex flex-col min-h-screen">
 
-    <nav class="bg-[#0f172a] text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-        <a href="{{ route('home') }}" class="flex items-center space-x-3">
-            <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto object-contain">
-            <span class="text-xl font-bold tracking-wider">Safe<span class="font-light text-gray-300">Asset</span></span>
-        </a>
-        <a href="{{ auth()->check() ? route('seller.apply') : route('home') }}" class="text-sm text-gray-300 hover:text-white transition">
-            <i class="fa-solid fa-arrow-left mr-1"></i> {{ auth()->check() ? 'Kembali ke Pengajuan' : 'Kembali ke Beranda' }}
-        </a>
-    </nav>
+    @include('partials.main-nav')
 
     <main class="max-w-3xl w-full mx-auto px-6 py-10">
         <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
@@ -32,8 +24,25 @@
         </div>
     </main>
 
-    <footer class="bg-[#0f172a] text-gray-400 text-center py-4 text-xs">
-        &copy; 2026 SafeAsset Protocol. All rights reserved.
+    <!-- FOOTER RESPONSIVE -->
+    <footer class="bg-[#0f172a] text-gray-400 text-xs py-6 mt-auto w-full border-t border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        
+        <!-- KIRI: Brand & Console -->
+        <p class="flex items-center">
+            <i class="fa-solid fa-shield-alt mr-2 text-gray-500 text-sm"></i>
+            <span>
+                SafeAsset Protocol 
+                @auth
+                    — {{ auth()->user()->isAgent() ? 'Agent' : (auth()->user()->isSeller() ? 'Seller' : 'Buyer') }} Console
+                @endauth
+            </span>
+        </p>
+
+        <!-- KANAN: Copyright -->
+        <p>&copy; {{ date('Y') }} SafeAsset. All rights reserved.</p>
+        
+    </div>
     </footer>
 </body>
 </html>

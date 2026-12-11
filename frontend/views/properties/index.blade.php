@@ -15,24 +15,9 @@
         .text-gold { color: #b58360; }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans">
+<body class="bg-gray-50 font-sans flex flex-col min-h-screen">
 
-<nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ route('home') }}" class="flex items-center space-x-3">
-        <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
-        <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
-    </a>
-    <div class="flex items-center space-x-6 text-sm">
-        <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
-        <a href="{{ route('properties.index') }}" class="text-white border-b-2 border-[#b58360] pb-1">Listing Saya</a>
-        <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
-        @include('partials.notification-bell')
-        <form action="{{ route('logout') }}" method="POST" class="inline">
-            @csrf
-            <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-        </form>
-    </div>
-</nav>
+@include('partials.main-nav')
 
 <main class="max-w-7xl mx-auto px-6 py-8">
 
@@ -122,10 +107,10 @@
                         @foreach($properties as $property)
                             <tr class="align-top">
                                 <td class="px-5 py-4">
-                                    <a href="{{ route('properties.show', $property) }}" class="font-semibold text-navy-dark hover:text-[#9a6b4c]">
+                                    <a href="{{ route('properties.show', ['property' => $property->public_id]) }}" class="font-semibold text-navy-dark hover:text-[#9a6b4c]">
                                         {{ $property->title }}
                                     </a>
-                                    <p class="text-xs text-gray-400 mt-1">ID: {{ $property->id }}</p>
+                                    <p class="text-xs text-gray-400 mt-1">ID: {{ $property->public_id }}</p>
                                 </td>
                                 <td class="px-5 py-4 font-semibold text-navy-dark whitespace-nowrap">
                                     Rp {{ number_format((float) $property->price, 0, ',', '.') }}
@@ -142,9 +127,9 @@
                                     </span>
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
-                                    <a href="{{ route('properties.show', $property) }}" class="text-xs font-semibold text-[#9a6b4c] hover:underline mr-3">Detail</a>
+                                    <a href="{{ route('properties.show', ['property' => $property->public_id]) }}" class="text-xs font-semibold text-[#9a6b4c] hover:underline mr-3">Detail</a>
                                     @if($property->certificate)
-                                        <a href="{{ route('properties.certificate', $property) }}" class="text-xs font-semibold text-gray-600 hover:underline">Sertifikat</a>
+                                        <a href="{{ route('properties.certificate', ['property' => $property->public_id]) }}" class="text-xs font-semibold text-gray-600 hover:underline">Sertifikat</a>
                                     @endif
                                 </td>
                             </tr>
@@ -160,10 +145,24 @@
     </div>
 </main>
 
-<footer class="bg-navy-dark text-gray-400 text-xs py-6 mt-10 border-t border-gray-700">
-    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between">
-        <p><i class="fa-solid fa-shield-alt mr-1"></i> SafeAsset Protocol — Seller Console</p>
+<!-- FOOTER RESPONSIVE -->
+    <footer class="bg-[#0f172a] text-gray-400 text-xs py-6 mt-auto w-full border-t border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        
+        <!-- KIRI: Brand & Console -->
+        <p class="flex items-center">
+            <i class="fa-solid fa-shield-alt mr-2 text-gray-500 text-sm"></i>
+            <span>
+                SafeAsset Protocol 
+                @auth
+                    — {{ auth()->user()->isAgent() ? 'Agent' : (auth()->user()->isSeller() ? 'Seller' : 'Buyer') }} Console
+                @endauth
+            </span>
+        </p>
+
+        <!-- KANAN: Copyright -->
         <p>&copy; {{ date('Y') }} SafeAsset. All rights reserved.</p>
+        
     </div>
 </footer>
 
