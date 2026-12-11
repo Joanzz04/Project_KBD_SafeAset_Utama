@@ -32,9 +32,6 @@ Route::post('/password-reset-request', [PasswordResetRequestController::class, '
     ->name('password.reset.request');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Rute Detail Properti (Harus di atas rute /properties lainnya)
-Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
-
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
 
@@ -70,7 +67,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:seller-apply')
         ->name('seller.apply.store');
 
-    // Listing properti milik Seller.
+    // Listing properti milik Seller (HARUS DI ATAS RUTE DINAMIS)
     Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('/properties/create', [PropertyController::class, 'create'])->name('properties.create');
     Route::post('/properties', [PropertyController::class, 'store'])
@@ -79,6 +76,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/properties/{property}/certificate', [PropertyController::class, 'certificate'])
         ->name('properties.certificate');
 });
+
+// ==========================================
+// RUTE DETAIL PROPERTI (DIPINDAHKAN KE PALING BAWAH)
+// ==========================================
+Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
 
 // ==========================================
 // RUTE UNTUK AGENT
