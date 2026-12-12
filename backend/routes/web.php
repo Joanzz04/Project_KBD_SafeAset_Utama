@@ -159,6 +159,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:s
     Route::get('properties', [PropertyController::class, 'adminIndex'])->name('properties');
     Route::post('properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
     Route::post('properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
+    // Kelola akun tidak aktif
+    Route::get('inactive-users', [AdminUserController::class, 'inactiveIndex'])
+        ->name('inactive-users.index');
+
+    Route::post('inactive-users/{user}/deactivate', [AdminUserController::class, 'deactivateInactive'])
+        ->name('inactive-users.deactivate');
 
     // ==== TAMBAHAN BARU (4/4): Admin Pelepasan Dana Escrow — Tahap 4 ====
     // Admin hanya melihat laporan transaksi

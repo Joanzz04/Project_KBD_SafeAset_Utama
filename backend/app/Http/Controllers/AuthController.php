@@ -162,6 +162,10 @@ class AuthController extends Controller
             Auth::login($user);
             $request->session()->regenerate();
 
+            $user->update([
+                'last_login_at' => now(),
+            ]);
+
             $this->audit->log('LOGIN_SUCCESS', null, $user->id, null, [
                 'failed_login_attempts' => $previousAttempts,
             ], [

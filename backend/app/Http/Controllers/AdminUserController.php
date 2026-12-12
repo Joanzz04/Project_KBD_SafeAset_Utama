@@ -119,6 +119,131 @@ class AdminUserController extends Controller
         ]);
     }
 
+
+/**
+ * Menampilkan akun aktif yang tidak digunakan selama minimal 3 bulan.
+ */
+public function inactiveIndex(Request $request)
+{
+    abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
+
+    $cutoff = now()->subMonths(3);
+
+    $users = User::where('status', 'ACTIVE')
+        ->whereDoesntHave('roles', function ($q) {
+            $q->where('role_name', 'ADMIN')
+                ->where('user_roles.status', 'ACTIVE');
+        })
+        ->where(function ($q) use ($cutoff) {
+            $q->where('last_login_at', '<=', $cutoff)
+                ->orWhere(function ($q) use ($cutoff) {
+                    $q->whereNull('last_login_at')
+                        ->where('created_at', '<=', $cutoff);
+                });
+        })
+        ->with('roles')
+        ->orderBy('last_login_at')
+        ->paginate(20);
+
+    return view('admin.inactive-users.index', compact('users', 'cutoff'));
+}
+
+    /**
+     * Menonaktifkan akun yang memenuhi syarat tidak aktif.
+     */
+    public function deactivateInactive(Request $request, User $user)
+    {
+        abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');
+
+        if ($request->user()->id === $user->id) {
+            return back()->with('error', 'Anda tidak dapat menonaktifkan akun sendiri.');
+        }
+
+        $result = DB::transaction(function () use ($request, $user) {
+            $target = User::whereKey($user->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $cutoff = now()->subMonths(3);
+
+            $isAdmin = $target->roles()
+                ->where('role_name', 'ADMIN')
+                ->wherePivot('status', 'ACTIVE')
+                ->exists();
+
+            $isInactive = $target->status === 'ACTIVE'
+                && ! $isAdmin
+                && (
+                    ($target->last_login_at !== null
+                        && Carbon::parse($target->last_login_at)->lte($cutoff))
+                    || ($target->last_login_at === null
+                        && $target->created_at !== null
+                        && Carbon::parse($target->created_at)->lte($cutoff))
+                );
+
+            if (! $isInactive) {
+                return false;
+            }
+
+            $oldStatus = $target->status;
+
+            $target->update([
+                'status' => 'SUSPENDED',
+            ]);
+
+            // Putuskan sesi aktif pengguna jika session menggunakan database.
+            $revokedSessions = 0;
+
+            if (config('session.driver') === 'database') {
+                $revokedSessions = DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $target->id)
+                    ->delete();
+            }
+
+            AuditLog::create([
+                'transaction_id' => null,
+                'actor_id' => $request->user()->id,
+                'actor_role' => 'ADMIN',
+                'action_name' => 'INACTIVE_ACCOUNT_SUSPENDED',
+                'old_value' => json_encode([
+                    'user_id' => $target->id,
+                    'status' => $oldStatus,
+                    'last_login_at' => $target->last_login_at,
+                ]),
+                'new_value' => json_encode([
+                    'user_id' => $target->id,
+                    'username' => $target->username,
+                    'status' => 'SUSPENDED',
+                    'sessions_revoked' => $revokedSessions,
+                    'reason' => 'Tidak aktif selama minimal 3 bulan.',
+                ]),
+                'ip_address' => $request->ip(),
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $result) {
+            return back()->with(
+                'error',
+                'Akun tidak memenuhi syarat penonaktifan atau sudah tidak aktif.'
+            );
+        }
+
+        Log::info('inactive_account.suspended', [
+            'target_user_id' => $user->id,
+            'admin_id' => $request->user()->id,
+            'ip' => $request->ip(),
+        ]);
+
+        return back()->with(
+            'success',
+            "Akun {$user->username} berhasil dinonaktifkan."
+        );
+    }
+
+
     public function revokeSeller(Request $request, User $user)
     {
         abort_unless($request->user()?->isAdmin(), 403, 'Akses ditolak.');

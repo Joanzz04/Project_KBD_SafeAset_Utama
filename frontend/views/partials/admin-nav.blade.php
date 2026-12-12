@@ -12,7 +12,7 @@
         ['Permintaan Reset',    'admin.password-resets.index',     ['admin.password-resets.*']],
         ['Daftar Akun',         'admin.users.index',               ['admin.users.*']],
         ['Verifikasi Seller',   'admin.seller-applications.index', ['admin.seller-applications.*']],
-        ['Verifikasi Properti', 'admin.properties',                ['admin.properties*']],
+        ['Kelola Akun Tidak Aktif', 'admin.inactive-users.index', ['admin.inactive-users.*']],
         ['Kelola Agent',        'admin.agents.index',              ['admin.agents.*']],
         ['Audit Log',           'admin.audit.log',                 ['admin.audit.log', 'audit.log']],
     ];
