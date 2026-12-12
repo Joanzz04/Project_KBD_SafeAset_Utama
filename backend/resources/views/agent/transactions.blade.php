@@ -97,13 +97,13 @@
                                         Periksa Dokumen
                                     </a>
 
-                                {{-- Menunggu Admin --}}
+                                {{-- Verifikasi selesai, Agent melanjutkan pencairan --}}
                                 @elseif($status === \App\Enums\TransactionStatus::IN_VERIFICATION)
 
-                                    <span class="text-xs text-indigo-700 font-medium">
-                                        <i class="fa-solid fa-hourglass-half mr-1"></i>
-                                        Menunggu keputusan Admin.
-                                    </span>
+                                    <a href="{{ route('agent.tx.show', $t) }}"
+                                       class="inline-block rounded bg-green-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-800">
+                                        Lanjutkan &amp; Cairkan Escrow
+                                    </a>
 
                                 {{-- Transaksi selesai --}}
                                 @elseif($status === \App\Enums\TransactionStatus::COMPLETED)

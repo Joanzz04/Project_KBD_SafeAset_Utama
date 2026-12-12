@@ -2,63 +2,33 @@
 
 namespace App\Enums;
 
-enum DocumentType: string
+enum DocumentStatus: string
 {
-    case SERTIFIKAT = 'SERTIFIKAT';
-    case KTP_SELLER = 'KTP_SELLER';
-    case KTP_AGENT = 'KTP_AGENT';
-    case LAINNYA = 'LAINNYA';
+    case PENDING = 'PENDING';
+    case VERIFIED = 'VERIFIED';
+    case REJECTED = 'REJECTED';
 
     public function label(): string
     {
         return match ($this) {
-            self::SERTIFIKAT => 'Sertifikat Properti',
-            self::KTP_SELLER => 'KTP Penjual',
-            self::KTP_AGENT => 'KTP Agen',
-            self::LAINNYA => 'Dokumen Lainnya',
+            self::PENDING => 'Menunggu Verifikasi',
+            self::VERIFIED => 'Terverifikasi',
+            self::REJECTED => 'Ditolak',
         };
     }
 
-    public static function required(): array
+    public function isPending(): bool
     {
-        return [self::SERTIFIKAT, self::KTP_SELLER];
+        return $this === self::PENDING;
     }
 
-    public function isRequired(): bool
+    public function isVerified(): bool
     {
-        return in_array($this, self::required(), true);
+        return $this === self::VERIFIED;
     }
 
-    public static function uploadableBySeller(): array
+    public function isRejected(): bool
     {
-        return [self::SERTIFIKAT, self::KTP_SELLER, self::LAINNYA];
-    }
-
-    public static function toArray(): array
-    {
-        return array_map(fn (self $type) => [
-            'value' => $type->value,
-            'label' => $type->label(),
-        ], self::cases());
-    }
-
-    public static function labelFrom(?string $value): string
-    {
-        return self::tryFrom($value ?? '')?->label() ?? '-';
-    }
-
-    /** Aturan umum untuk pemakaian internal yang memang mengizinkan semua tipe. */
-    public static function validationRule(): string
-    {
-        return 'in:' . implode(',', array_map(fn (self $type) => $type->value, self::cases()));
-    }
-
-    /** Khusus form unggah seller: KTP_AGENT tidak boleh dipilih seller. */
-    public static function sellerUploadValidationRule(): string
-    {
-        return 'in:' . implode(',', array_map(
-            fn (self $type) => $type->value,
-            self::uploadableBySeller()
-        ));
+        return $this === self::REJECTED;
     }
 }
