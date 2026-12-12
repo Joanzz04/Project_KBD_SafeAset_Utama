@@ -84,7 +84,8 @@ class DocumentVerificationService
 
             $verifiedTypes = $t->documents()
                 ->where('status', DocumentStatus::VERIFIED->value)
-                ->pluck('type')
+                ->get()
+                ->map(fn (TransactionDocument $doc) => $doc->type->value)
                 ->all();
 
             $requiredTypes = array_map(

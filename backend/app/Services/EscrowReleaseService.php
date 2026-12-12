@@ -48,7 +48,8 @@ class EscrowReleaseService
             // Pastikan semua dokumen wajib sudah VERIFIED.
             $verifiedTypes = $t->documents()
                 ->where('status', DocumentStatus::VERIFIED->value)
-                ->pluck('type')
+                ->get()
+                ->map(fn ($doc) => $doc->type->value)
                 ->all();
 
             $requiredTypes = array_map(
