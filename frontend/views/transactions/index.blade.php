@@ -44,7 +44,7 @@
             <div>
                 @forelse($transactions as $t)
                     @php
-                        $b = $trxBadge[$t->status] ?? [$t->status, 'bg-gray-100 text-gray-700'];
+                        $b = $trxBadge[$t->status->value] ?? [$t->status, 'bg-gray-100 text-gray-700'];
                         $isBuyer = (int) $t->buyer_id === (int) auth()->id();
                     @endphp
                     <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

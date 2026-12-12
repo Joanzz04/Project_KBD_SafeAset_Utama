@@ -15,6 +15,12 @@ use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\SellerApplicationController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\Seller\SellerDocumentController;
+use App\Http\Controllers\Agent\VerificationController;
+use App\Http\Controllers\Admin\EscrowController;
+// ==== TAMBAHAN BARU (1/4): Import DocumentController ====
+use App\Http\Controllers\DocumentController;
+// ==== AKHIR TAMBAHAN ====
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home'])->name('home');
@@ -57,10 +63,20 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/offers/{offer}/buyer-counter', [OfferController::class, 'buyerCounter'])->name('offers.buyer-counter');
     
     // Rute Transaksi (Escrow)
-    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
-    Route::post('/transactions/{transaction}/pay', [TransactionController::class, 'pay'])->name('transactions.pay');
-    Route::post('/transactions/{transaction}/confirm-funds', [TransactionController::class, 'confirmFunds'])->name('transactions.confirm-funds');
-    Route::post('/transactions/{transaction}/release', [TransactionController::class, 'release'])->name('transactions.release');
+    Route::get('/transactions', [TransactionController::class, 'index'])
+        ->name('transactions.index');
+
+    Route::post('/transactions/{transaction}/pay', [TransactionController::class, 'pay'])
+        ->name('transactions.pay');
+
+    Route::post('/transactions/{transaction}/confirm-funds', [TransactionController::class, 'confirmFunds'])
+        ->name('transactions.confirm-funds');
+
+    // ==== TAMBAHAN BARU (2/4): Dokumen & Seller Upload — Tahap 3 ====
+    Route::get('/documents/{doc}/download', [DocumentController::class, 'download'])->name('docs.download');
+    Route::get('/seller/transactions/{transaction}', [SellerDocumentController::class, 'show'])->name('seller.tx.show');
+    Route::post('/transactions/{transaction}/documents', [SellerDocumentController::class, 'store'])->name('seller.docs.store');
+    // ==== AKHIR TAMBAHAN ====
 
     // Pengajuan Seller
     Route::get('/seller/apply', [SellerApplicationController::class, 'create'])->name('seller.apply');
@@ -68,38 +84,27 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:seller-apply')
         ->name('seller.apply.store');
 
+    // Listing properti milik Seller.
+    Route::get('/properties', [PropertyController::class, 'index'])
+        ->name('properties.index');
 
-    // Listing properti milik Seller (HARUS DI ATAS RUTE DINAMIS)
-    Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
-    Route::get('/properties/create', [PropertyController::class, 'create'])->name('properties.create');
+    // Form tambah properti
+    Route::get('/properties/create', [PropertyController::class, 'create'])
+        ->name('properties.create');
+
+    // Simpan properti
     Route::post('/properties', [PropertyController::class, 'store'])
         ->middleware('throttle:property-create')
         ->name('properties.store');
+
+    // Sertifikat properti
     Route::get('/properties/{property}/certificate', [PropertyController::class, 'certificate'])
         ->name('properties.certificate');
 
-    // Listing properti milik Seller.
-    // Listing properti milik Seller.
-Route::get('/properties', [PropertyController::class, 'index'])
-    ->name('properties.index');
-
-// Form tambah properti
-Route::get('/properties/create', [PropertyController::class, 'create'])
-    ->name('properties.create');
-
-// Simpan properti
-Route::post('/properties', [PropertyController::class, 'store'])
-    ->middleware('throttle:property-create')
-    ->name('properties.store');
-
-// Sertifikat properti
-Route::get('/properties/{property}/certificate', [PropertyController::class, 'certificate'])
-    ->name('properties.certificate');
-
-// Detail properti — letakkan paling bawah
-Route::get('/properties/{property}', [PropertyController::class, 'show'])
-    ->name('properties.show');
-});
+    // Detail properti — letakkan paling bawah
+    Route::get('/properties/{property}', [PropertyController::class, 'show'])
+        ->name('properties.show');
+    });
 
 // ==========================================
 // RUTE DETAIL PROPERTI (DIPINDAHKAN KE PALING BAWAH)
@@ -115,6 +120,14 @@ Route::prefix('agent')->name('agent.')->middleware(['auth', 'role:AGENT', 'throt
     Route::post('listings/{id}/approve', [AgentDashboardController::class, 'approveListing'])->name('listings.approve');
     Route::post('listings/{id}/reject', [AgentDashboardController::class, 'rejectListing'])->name('listings.reject');
     Route::get('transactions', [AgentDashboardController::class, 'transactions'])->name('transactions');
+
+    // ==== TAMBAHAN BARU (3/4): Agent Verifikasi Dokumen — Tahap 3 ====
+    Route::get('transactions/{transaction}', [VerificationController::class, 'show'])->name('tx.show');
+    Route::patch('documents/{doc}', [VerificationController::class, 'updateDoc'])->name('docs.update');
+    Route::post('transactions/{transaction}/finalize-verification', [VerificationController::class, 'finalize'])->name('tx.finalize');
+    Route::post('transactions/{transaction}/release', [VerificationController::class, 'release'])
+    ->name('tx.release');
+    // ==== AKHIR TAMBAHAN ====
 });
 
 // Audit log
@@ -149,4 +162,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:s
     Route::get('properties', [PropertyController::class, 'adminIndex'])->name('properties');
     Route::post('properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
     Route::post('properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
+
+    // ==== TAMBAHAN BARU (4/4): Admin Pelepasan Dana Escrow — Tahap 4 ====
+    // Admin hanya melihat laporan transaksi
+    Route::get('transactions', [EscrowController::class, 'index'])
+        ->name('tx.index');
+    // ==== AKHIR TAMBAHAN ====
 });

@@ -2,136 +2,190 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TransactionStatus;
 use App\Models\Transaction;
 use App\Models\EscrowAccount;
 use App\Models\EscrowLedger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 class TransactionController extends Controller
 {
-    /** Daftar transaksi milik pengguna (Buyer, Seller, Agent, Admin). */
-    public function index(Request $request)
-    {
-        $user = $request->user();
-        
-        $transactions = Transaction::with(['property', 'buyer', 'seller', 'agent', 'escrowAccount'])
-            ->where(function ($q) use ($user) {
-                if ($user->isAdmin()) {
-                    // Admin bisa lihat semua transaksi
-                } elseif ($user->isAgent()) {
-                    $q->where('agent_id', $user->id);
-                } else {
-                    $q->where('buyer_id', $user->id)->orWhere('seller_id', $user->id);
-                }
-            })
-            ->orderByDesc('created_at')
-            ->paginate(10);
+    /**
+     * Daftar transaksi pengguna.
+     * Admin hanya melihat transaksi yang sudah COMPLETED.
+     */
+    
+public function index(Request $request)
+{
+    $user = $request->user();
 
-        return view('transactions.index', compact('transactions'));
+    $transactions = Transaction::query()
+        ->with([
+            'property',
+            'buyer',
+            'seller',
+            'agent',
+            'escrowAccount',
+        ])
+        ->when($user->isAdmin(), function ($query) {
+            $query->where(
+                'status',
+                TransactionStatus::COMPLETED->value
+            );
+        })
+        ->when(!$user->isAdmin() && $user->isAgent(), function ($query) use ($user) {
+            $query->where('agent_id', $user->id);
+        })
+        ->when(!$user->isAdmin() && !$user->isAgent(), function ($query) use ($user) {
+            $query->where(function ($q) use ($user) {
+                $q->where('buyer_id', $user->id)
+                  ->orWhere('seller_id', $user->id);
+            });
+        })
+        ->orderByDesc('created_at')
+        ->paginate(10);
+
+    // Admin hanya melihat transaksi selesai.
+    if ($user->isAdmin()) {
+        return view('admin.escrow.index', compact('transactions'));
     }
 
-    /** 
-     * Buyer membayar ke Escrow (Simulasi / Langsung).
-     * Tetap dipertahankan jika ada yang ingin bypass.
+    // Agent menggunakan halaman transaksi Agent.
+    if ($user->isAgent()) {
+        return view('agent.transactions', compact('transactions'));
+    }
+
+    // Buyer dan Seller menggunakan halaman transaksi bersama.
+    return view('transactions.index', compact('transactions'));
+}
+
+
+    /**
+     * Pembayaran Buyer.
+     *
+     * Pembayaran belum terhubung ke payment gateway.
+     * Buyer harus melakukan transfer sesuai instruksi,
+     * kemudian Agent mengonfirmasi dana masuk.
      */
     public function pay(Request $request, Transaction $transaction)
     {
+        abort_unless(
+            (int) $transaction->buyer_id === (int) $request->user()->id,
+            403,
+            'Anda bukan pembeli pada transaksi ini.'
+        );
+
+        return back()->with(
+            'info',
+            'Silakan lakukan pembayaran sesuai instruksi. '
+            . 'Dana akan dikonfirmasi oleh Agent setelah bukti pembayaran diperiksa.'
+        );
+    }
+
+    /**
+     * Agent mengonfirmasi dana masuk ke escrow.
+     */
+    public function confirmFunds(
+        Request $request,
+        Transaction $transaction
+    ) {
         $user = $request->user();
 
-        abort_unless((int) $transaction->buyer_id === (int) $user->id, 403, 'Anda bukan pembeli di transaksi ini.');
-        abort_unless($transaction->status === Transaction::STATUS_AWAITING_ESCROW, 400, 'Status transaksi tidak valid untuk pembayaran.');
+        abort_unless(
+            $user->isAgent()
+            && (int) $transaction->agent_id === (int) $user->id,
+            403,
+            'Hanya Agent yang ditugaskan pada transaksi ini yang dapat mengonfirmasi dana.'
+        );
 
-        DB::transaction(function () use ($transaction) {
-            $transaction->update(['status' => Transaction::STATUS_ESCROW_FUNDED]);
+        try {
+            DB::transaction(function () use ($transaction, $user) {
 
-            $escrow = EscrowAccount::firstOrCreate(
-                ['transaction_id' => $transaction->id],
-                [
-                    'virtual_account_number' => 'VA-' . strtoupper(uniqid()),
+                // Kunci transaksi agar tidak diproses bersamaan.
+                $t = Transaction::query()
+                    ->whereKey($transaction->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ((int) $t->agent_id !== (int) $user->id) {
+                    abort(403, 'Anda bukan Agent transaksi ini.');
+                }
+
+                if ($t->status !== TransactionStatus::AWAITING_ESCROW) {
+                    throw new RuntimeException(
+                        'Transaksi tidak sedang menunggu pembayaran escrow.'
+                    );
+                }
+
+                if (!$t->agreed_price || (float) $t->agreed_price <= 0) {
+                    throw new RuntimeException(
+                        'Nilai transaksi tidak valid.'
+                    );
+                }
+
+                // Buat akun escrow jika belum tersedia.
+                $escrow = EscrowAccount::query()
+                    ->where('transaction_id', $t->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$escrow) {
+                    $escrow = EscrowAccount::create([
+                        'transaction_id' => $t->id,
+                        'virtual_account_number' => 'VA-' . Str::upper(Str::random(20)),
+                        'status' => 'AWAITING_FUNDS',
+                    ]);
+                }
+
+                if ($escrow->status !== 'AWAITING_FUNDS') {
+                    throw new RuntimeException(
+                        'Status akun escrow tidak valid untuk konfirmasi pembayaran.'
+                    );
+                }
+
+                // Cegah pencatatan dana masuk berulang.
+                $existingPayment = EscrowLedger::query()
+                    ->where('escrow_account_id', $escrow->id)
+                    ->where('entry_type', 'IN')
+                    ->exists();
+
+                if ($existingPayment) {
+                    throw new RuntimeException(
+                        'Dana masuk untuk transaksi ini sudah pernah dicatat.'
+                    );
+                }
+
+                // Catat dana masuk.
+                EscrowLedger::create([
+                    'escrow_account_id' => $escrow->id,
+                    'amount' => $t->agreed_price,
+                    'entry_type' => 'IN',
+                    'reference_key' => 'PAY-' . $t->id,
+                    'created_at' => now(),
+                ]);
+
+                // Ubah status escrow menjadi FUNDED.
+                $escrow->update([
                     'status' => 'FUNDED',
-                ]
+                ]);
+
+                // Ubah status transaksi.
+                $t->update([
+                    'status' => TransactionStatus::ESCROW_FUNDED,
+                ]);
+            });
+
+            return back()->with(
+                'success',
+                'Dana berhasil dikonfirmasi dan dicatat ke escrow. '
+                . 'Transaksi menunggu verifikasi dokumen.'
             );
 
-            EscrowLedger::create([
-                'escrow_account_id' => $escrow->id,
-                'amount' => $transaction->agreed_price,
-                'entry_type' => 'IN',
-                'reference_key' => 'PAY-' . $transaction->id,
-                'created_at' => now(),
-            ]);
-        });
-
-        return back()->with('success', 'Pembayaran simulasi berhasil! Dana telah ditahan di Escrow.');
-    }
-
-    /** 
-     * Agent Konfirmasi Dana Masuk (Setelah Buyer kirim bukti via WA).
-     */
-    public function confirmFunds(Request $request, Transaction $transaction)
-    {
-        $user = $request->user();
-        
-        // DEFENSE: Hanya Agent terkait yang bisa konfirmasi
-        abort_unless($user->isAgent() && (int) $transaction->agent_id === (int) $user->id, 403, 'Hanya Agent terkait yang dapat konfirmasi.');
-        
-        // DEFENSE: Status harus menunggu escrow
-        abort_unless($transaction->status === Transaction::STATUS_AWAITING_ESCROW, 400, 'Status transaksi tidak valid.');
-
-        DB::transaction(function () use ($transaction) {
-            $transaction->update(['status' => Transaction::STATUS_ESCROW_FUNDED]);
-            
-            $escrow = EscrowAccount::firstOrCreate(
-                ['transaction_id' => $transaction->id],
-                ['virtual_account_number' => 'VA-' . strtoupper(uniqid()), 'status' => 'FUNDED']
-            );
-
-            EscrowLedger::create([
-                'escrow_account_id' => $escrow->id,
-                'amount' => $transaction->agreed_price,
-                'entry_type' => 'IN',
-                'reference_key' => 'PAY-' . $transaction->id,
-                'created_at' => now(),
-            ]);
-        });
-
-        return back()->with('success', 'Dana dikonfirmasi masuk. Menunggu verifikasi dokumen.');
-    }
-
-    /** 
-     * Admin melepas dana.
-     */
-    public function release(Request $request, Transaction $transaction)
-    {
-        $user = $request->user();
-
-        abort_unless($user->isAdmin(), 403, 'Hanya Admin yang dapat melepas dana.');
-
-        if (in_array($user->id, [$transaction->buyer_id, $transaction->seller_id, $transaction->agent_id])) {
-            return back()->with('error', 'Anda tidak boleh melepas dana untuk transaksi yang Anda ikuti.');
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        abort_unless($transaction->status === Transaction::STATUS_IN_VERIFICATION, 400, 'Dokumen belum diverifikasi oleh Agent.');
-
-        DB::transaction(function () use ($transaction) {
-            $escrow = $transaction->escrowAccount;
-            $price = (float) $transaction->agreed_price;
-
-            $sellerAmount   = $price * 0.95;
-            $agentAmount    = $price * 0.03;
-            $platformAmount = $price * 0.02;
-
-            EscrowLedger::insert([
-                ['escrow_account_id' => $escrow->id, 'amount' => $sellerAmount,   'entry_type' => 'OUT_SELLER',   'reference_key' => 'REL-SELL-' . $transaction->id, 'created_at' => now()],
-                ['escrow_account_id' => $escrow->id, 'amount' => $agentAmount,    'entry_type' => 'OUT_AGENT',    'reference_key' => 'REL-AGT-'  . $transaction->id, 'created_at' => now()],
-                ['escrow_account_id' => $escrow->id, 'amount' => $platformAmount, 'entry_type' => 'OUT_PLATFORM', 'reference_key' => 'REL-PLT-'  . $transaction->id, 'created_at' => now()],
-            ]);
-
-            $transaction->update(['status' => Transaction::STATUS_COMPLETED]);
-            $escrow->update(['status' => 'RELEASED']);
-            $transaction->property->update(['status' => 'SOLD']);
-        });
-
-        return back()->with('success', 'Dana berhasil dilepas. Transaksi Selesai.');
     }
 }

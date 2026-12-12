@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TransactionStatus;
 use Illuminate\Database\Eloquent\Model;
 
 class Transaction extends Model
@@ -22,14 +23,24 @@ class Transaction extends Model
         'agent_id',
         'agreed_price',
         'status',
+        // ⬇️ tambahan baru
+        'verified_by',
+        'verified_at',
+        'released_by',
+        'released_at',
+        'completed_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'agreed_price' => 'decimal:2',
-            'created_at'   => 'datetime',
-            'updated_at'   => 'datetime',
+            'agreed_price'  => 'decimal:2',
+            'status'        => TransactionStatus::class, // ⬅️ AKTIFKAN ENUM
+            'created_at'    => 'datetime',
+            'updated_at'    => 'datetime',
+            'verified_at'   => 'datetime',
+            'released_at'   => 'datetime',
+            'completed_at'  => 'datetime',
         ];
     }
 
@@ -53,9 +64,26 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'agent_id');
     }
 
-    // --- TAMBAHAN: Relasi ke Escrow ---
     public function escrowAccount()
     {
         return $this->hasOne(EscrowAccount::class, 'transaction_id');
+    }
+
+    // ⬇️ RELASI BARU
+    public function documents()
+    {
+        return $this->hasMany(TransactionDocument::class);
+    }
+
+    public function ledger()
+    {
+        return $this->hasManyThrough(
+            EscrowLedger::class,
+            EscrowAccount::class,
+            'transaction_id',
+            'escrow_account_id',
+            'id',
+            'id'
+        );
     }
 }
