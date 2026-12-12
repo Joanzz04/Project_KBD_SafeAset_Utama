@@ -147,5 +147,25 @@
         </form>
     @endif
 
+    @if($transaction->status === \App\Enums\TransactionStatus::IN_VERIFICATION)
+        <div class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4">
+            <p class="font-semibold text-amber-900">Verifikasi dokumen telah selesai.</p>
+            <p class="mt-1 text-sm text-amber-800">Periksa kembali transaksi, lalu cairkan escrow untuk menyelesaikan transaksi.</p>
+            <form method="POST"
+                  action="{{ route('agent.tx.release', $transaction) }}"
+                  class="mt-4"
+                  onsubmit="return confirm('Cairkan escrow dan selesaikan transaksi ini? Tindakan ini tidak dapat dibatalkan.')">
+                @csrf
+                <button type="submit" class="rounded bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800">
+                    Cairkan Escrow &amp; Selesaikan Transaksi
+                </button>
+            </form>
+        </div>
+    @elseif($transaction->status === \App\Enums\TransactionStatus::COMPLETED)
+        <div class="mt-6 rounded-lg border border-green-200 bg-green-50 p-4 text-green-800">
+            Dana escrow telah dicairkan dan transaksi sudah selesai.
+        </div>
+    @endif
+
 </div>
 @endsection
