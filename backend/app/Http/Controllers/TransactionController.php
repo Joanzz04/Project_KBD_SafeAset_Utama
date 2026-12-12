@@ -29,6 +29,7 @@ public function index(Request $request)
             'seller',
             'agent',
             'escrowAccount',
+            'documents',
         ])
         ->when($user->isAdmin(), function ($query) {
             $query->where(
