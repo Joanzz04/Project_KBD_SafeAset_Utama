@@ -101,9 +101,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/properties/{property}/certificate', [PropertyController::class, 'certificate'])
         ->name('properties.certificate');
 
-    // Detail properti — letakkan paling bawah
-    Route::get('/properties/{property}', [PropertyController::class, 'show'])
-        ->name('properties.show');
     });
 
 // ==========================================
