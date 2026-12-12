@@ -110,9 +110,32 @@
                                         </span>
 
                                     @elseif($statusValue === 'COMPLETED')
-                                        <span class="text-xs text-green-700 font-medium">
-                                            Transaksi selesai.
-                                        </span>
+                                        <div class="flex flex-col gap-2">
+                                            <span class="text-xs text-green-700 font-medium">
+                                                Transaksi selesai.
+                                            </span>
+
+                                            @php
+                                                $buyerDocuments = $t->documents->filter(function ($doc) {
+                                                    return $doc->status === \App\Enums\DocumentStatus::VERIFIED
+                                                        && in_array($doc->type, [
+                                                            \App\Enums\DocumentType::SERTIFIKAT,
+                                                            \App\Enums\DocumentType::LAINNYA,
+                                                        ], true);
+                                                });
+                                            @endphp
+
+                                            @forelse($buyerDocuments as $doc)
+                                                <a href="{{ route('docs.download', $doc) }}"
+                                                class="inline-block bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded">
+                                                    Download {{ $doc->type->value }}
+                                                </a>
+                                            @empty
+                                                <span class="text-xs text-gray-500">
+                                                    Belum ada dokumen properti yang tersedia.
+                                                </span>
+                                            @endforelse
+                                        </div>
 
                                     @elseif($statusValue === 'CANCELLED')
                                         <span class="text-xs text-gray-500">

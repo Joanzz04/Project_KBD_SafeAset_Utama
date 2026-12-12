@@ -18,11 +18,16 @@ class VerificationController extends Controller
         private EscrowReleaseService $escrowSvc
     ) {}
 
+    /**
+     * Menampilkan detail transaksi untuk Agent yang ditugaskan.
+     */
     public function show(Transaction $transaction)
     {
         abort_unless(
-            (int) $transaction->agent_id === (int) auth()->id(),
-            403
+            auth()->user()->isAgent()
+            && (int) $transaction->agent_id === (int) auth()->id(),
+            403,
+            'Anda tidak memiliki akses ke transaksi ini.'
         );
 
         $transaction->load([
@@ -36,6 +41,9 @@ class VerificationController extends Controller
         return view('agent.transactions.show', compact('transaction'));
     }
 
+    /**
+     * Agent memverifikasi atau menolak dokumen.
+     */
     public function updateDoc(Request $req, TransactionDocument $doc)
     {
         $data = $req->validate([
@@ -51,13 +59,19 @@ class VerificationController extends Controller
                 $data['notes'] ?? null
             );
 
-            return back()->with('success', 'Status dokumen berhasil diperbarui.');
+            return back()->with(
+                'success',
+                'Status dokumen berhasil diperbarui.'
+            );
 
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
     }
 
+    /**
+     * Agent menyelesaikan verifikasi dokumen.
+     */
     public function finalize(Transaction $transaction)
     {
         try {
@@ -76,6 +90,9 @@ class VerificationController extends Controller
         }
     }
 
+    /**
+     * Agent melepaskan dana escrow.
+     */
     public function release(Transaction $transaction)
     {
         try {
