@@ -54,7 +54,6 @@ class PropertyController extends Controller
     {
         abort_unless($request->user()?->isSeller(), 403, 'Halaman ini hanya untuk Seller.');
 
-        // Seller memilih agent penanggung jawab dari daftar agent aktif.
         $agents = User::withActiveRole('AGENT')->orderBy('username')->get(['id', 'username']);
 
         return view('properties.create', compact('agents'));
@@ -62,9 +61,6 @@ class PropertyController extends Controller
 
     /**
      * Simpan listing baru + sertifikat.
-     *
-     * Alamat lengkap dienkripsi oleh cast model. Nomor sertifikat tidak
-     * disimpan mentah; hanya blind index HMAC untuk pengecekan duplikat.
      */
     public function store(Request $request)
     {
@@ -118,7 +114,6 @@ class PropertyController extends Controller
             'property_photos.*.mimetypes' => 'Tipe foto tidak dikenali. Gunakan JPG atau PNG.',
         ]);
 
-        // Agent yang dipilih harus agent aktif (cegah memilih user sembarang lewat request manual).
         $agent = User::withActiveRole('AGENT')->whereKey($validated['agent_id'])->first();
         if (! $agent) {
             return back()->withErrors([
@@ -189,7 +184,7 @@ class PropertyController extends Controller
                 $photoPath = $photo->store('property_photos', 'local');
 
                 if (! $photoPath) {
-throw new \RuntimeException('Foto properti gagal disimpan.');
+                    throw new \RuntimeException('Foto properti gagal disimpan.');
                 }
                 $storedPaths[] = $photoPath;
 
@@ -337,8 +332,6 @@ throw new \RuntimeException('Foto properti gagal disimpan.');
     {
         $user = $request->user();
 
-        // Listing tayang terbuka untuk umum. Listing lain hanya untuk pihak yang terlibat
-        // (seller, agent pilihan seller, admin, dan pembeli/agent pada transaksinya).
         $canView = $property->status === 'AVAILABLE'
             || ($user && (
                 (int) $user->id === (int) $property->seller_id
@@ -354,7 +347,6 @@ throw new \RuntimeException('Foto properti gagal disimpan.');
 
         $property->load(['seller', 'certificate']);
 
-        // Penawaran aktif milik buyer yang sedang melihat (untuk panel tawar).
         $myOffer = null;
         if ($user && $property->status === 'AVAILABLE' && $user->hasRole('BUYER')) {
             $myOffer = Offer::where('property_id', $property->id)

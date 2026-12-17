@@ -15,44 +15,7 @@
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans">
 
-<nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ auth()->check() && auth()->user()->isAdmin() ? route('admin.dashboard') : route('home') }}" class="flex items-center space-x-3">
-        <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
-        <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
-    </a>
-    <div class="flex items-center space-x-6 text-sm">
-        @if(auth()->check() && auth()->user()->isAdmin())
-            <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-            <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
-            <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
-            @include('partials.notification-bell')
-            <form action="{{ route('logout') }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-            </form>
-        @else
-            <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
-            @auth
-                @if(auth()->user()->isSeller())
-                    <a href="{{ route('properties.index') }}" class="text-gray-300 hover:text-white transition">Listing Saya</a>
-                    <a href="{{ route('offers.received') }}" class="text-gray-300 hover:text-white transition">Penawaran Masuk</a>
-                    <a href="{{ route('transactions.index') }}" class="text-gray-300 hover:text-white transition">Transaksi</a>
-                @elseif(auth()->user()->hasRole('BUYER'))
-                    <a href="{{ route('offers.mine') }}" class="text-gray-300 hover:text-white transition">Penawaran Saya</a>
-                    <a href="{{ route('transactions.index') }}" class="text-gray-300 hover:text-white transition">Transaksi</a>
-                @endif
-                <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil</a>
-                @include('partials.notification-bell')
-                <form action="{{ route('logout') }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-                </form>
-            @else
-                <a href="{{ route('auth.form') }}" class="text-gray-300 hover:text-white transition">Masuk / Daftar</a>
-            @endauth
-        @endif
-    </div>
-</nav>
+@include('partials.main-nav')
 
 <main class="max-w-5xl mx-auto px-6 py-10">
 
@@ -143,21 +106,24 @@
                     </div>
                     <div>
                         <p class="text-xs text-gray-400 uppercase tracking-wide">ID Listing</p>
-                        <p class="text-gray-700">#{{ $property->id }}</p>
+                        <!-- PERUBAHAN ANTI-IDOR: Menampilkan public_id yang acak, bukan ID angka -->
+                        <p class="text-gray-700 font-mono text-xs">#{{ substr($property->public_id, 0, 8) }}</p>
                     </div>
 
+                    {{-- FORM PENAWARAN BUYER --}}
                     @auth
                         @if($property->status === 'AVAILABLE' && auth()->user()->hasRole('BUYER'))
-                            <div class="pt-3 border-t border-gray-200">
+                            <div class="pt-3 border-t border-gray-200 mt-3">
                                 <p class="text-xs text-gray-400 uppercase tracking-wide mb-2">Ajukan Penawaran</p>
-                                @if($myOffer)
+                                
+                                @if(isset($myOffer) && $myOffer)
                                     <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
                                         @if($myOffer->status === 'COUNTERED')
                                             Penjual mengajukan tawaran balik sebesar <b>Rp {{ number_format((float) $myOffer->counter_price, 0, ',', '.') }}</b>.
                                         @else
                                             Tawaran Anda <b>Rp {{ number_format((float) $myOffer->offer_price, 0, ',', '.') }}</b> sedang menunggu tanggapan penjual.
                                         @endif
-                                        <a href="{{ route('offers.mine') }}" class="underline font-semibold">Lihat penawaran saya</a>
+                                        <a href="{{ route('offers.mine') }}" class="underline font-semibold block mt-1">Lihat penawaran saya</a>
                                     </div>
                                 @else
                                     <form action="{{ route('offers.store', $property) }}" method="POST" class="space-y-2">
@@ -176,9 +142,10 @@
                         @endif
                     @endauth
 
+                    {{-- PESAN LOGIN UNTUK GUEST --}}
                     @guest
                         @if($property->status === 'AVAILABLE')
-                            <div class="pt-3 border-t border-gray-200">
+                            <div class="pt-3 border-t border-gray-200 mt-3">
                                 <a href="{{ route('auth.form') }}" class="block text-center text-xs font-semibold text-[#9a6b4c] hover:underline">
                                     Masuk sebagai pembeli untuk mengajukan penawaran
                                 </a>
@@ -186,6 +153,7 @@
                         @endif
                     @endguest
 
+                    {{-- INFO PRIVAT UNTUK SELLER/ADMIN --}}
                     @auth
                         @if(auth()->id() === $property->seller_id || auth()->user()->isAdmin())
                             <div class="pt-3 border-t border-gray-200">

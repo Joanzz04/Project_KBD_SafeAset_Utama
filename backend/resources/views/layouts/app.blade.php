@@ -15,51 +15,10 @@
         .text-gold { color: #b58360; }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col">
+<body class="bg-gray-50 font-sans flex flex-col min-h-screen">
 
-    <!-- NAVBAR: admin memakai navbar bersama, role lain memakai navbar universal -->
-    @if(auth()->check() && auth()->user()->isAdmin())
-        @include('partials.admin-nav')
-    @else
-    <nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-        <a href="{{ auth()->check() && auth()->user()->isAdmin() ? route('admin.dashboard') : route('home') }}" class="flex items-center space-x-3">
-            <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-12 w-auto object-contain">
-            <div>
-                <span class="text-xl font-bold tracking-wider text-white">Safe<span class="font-light text-gray-300">Asset</span></span>
-                <p class="text-[10px] text-gray-400 -mt-1">Your Trusted Property Partner</p>
-            </div>
-        </a>
-
-        <div class="flex items-center space-x-6 text-sm font-medium">
-            @auth
-                @unless(auth()->user()->isAdmin())
-                    <a href="{{ route('home') }}" class="text-gray-300 hover:text-white transition">Beranda</a>
-                @endunless
-                <!-- Menu Khusus Agent -->
-                @if(auth()->user()->isAgent())
-                    <a href="{{ route('agent.dashboard') }}" class="{{ request()->routeIs('agent.dashboard') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Dashboard Agent</a>
-                    <a href="{{ route('agent.listings') }}" class="{{ request()->routeIs('agent.listings*') ? 'text-white border-b-2 border-[#b58360] pb-1' : 'text-gray-300 hover:text-white transition' }}">Validasi Listing</a>
-                    <span class="text-xs bg-blue-600 text-white px-2 py-1 rounded uppercase tracking-wide">Agent</span>
-                @endif
-
-                <a href="{{ route('profile') }}" class="bg-[#e2dacb] text-gray-900 font-semibold text-sm px-4 py-2 rounded hover:bg-[#d4c8b4] transition flex items-center space-x-2">
-                    <i class="fa-solid fa-user-circle"></i>
-                    <span>Profil Saya</span>
-                </a>
-
-                @include('partials.notification-bell')
-                <form action="{{ route('logout') }}" method="POST" class="inline">
-                    @csrf
-                    <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-                </form>
-            @else
-                <a href="{{ route('auth.form') }}" class="bg-[#e2dacb] text-gray-900 font-semibold text-sm px-4 py-2 rounded hover:bg-[#d4c8b4] transition">
-                    Masuk / Profil
-                </a>
-            @endauth
-        </div>
-    </nav>
-    @endif
+    <!-- NAVBAR terpadu: otomatis sesuai role (admin, agent, seller, buyer, tamu) -->
+    @include('partials.main-nav')
 
     <!-- Notifikasi Flash -->
     @if(session('success'))
@@ -97,9 +56,26 @@
     </main>
 
     <!-- FOOTER -->
-    <footer class="bg-navy-dark text-gray-400 text-center py-4 text-xs mt-auto">
-        &copy; 2026 SafeAsset Protocol. All rights reserved.
-    </footer>
+    <!-- FOOTER RESPONSIVE -->
+    <footer class="bg-[#0f172a] text-gray-400 text-xs py-6 mt-auto w-full border-t border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        
+        <!-- KIRI: Brand & Console -->
+        <p class="flex items-center">
+            <i class="fa-solid fa-shield-alt mr-2 text-gray-500 text-sm"></i>
+            <span>
+                SafeAsset Protocol 
+                @auth
+                    — {{ auth()->user()->isAdmin() ? 'Admin' : (auth()->user()->isAgent() ? 'Agent' : (auth()->user()->isSeller() ? 'Seller' : 'Buyer')) }} Console
+                @endauth
+            </span>
+        </p>
+
+        <!-- KANAN: Copyright -->
+        <p>&copy; {{ date('Y') }} SafeAsset. All rights reserved.</p>
+        
+    </div>
+</footer>
 
 </body>
 </html>

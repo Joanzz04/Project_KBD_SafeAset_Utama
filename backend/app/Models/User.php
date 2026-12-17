@@ -21,6 +21,7 @@ class User extends Authenticatable
         'must_change_password',
         'failed_login_attempts',
         'lockout_until',
+        'last_login_at',
     ];
 
     protected $hidden = [
@@ -34,6 +35,7 @@ class User extends Authenticatable
             'email' => 'encrypted',
             'phone' => 'encrypted',
             'must_change_password' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 

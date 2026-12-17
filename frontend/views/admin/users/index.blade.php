@@ -17,28 +17,7 @@
 <body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col">
 
 <!-- NAVBAR -->
-<nav class="bg-navy-dark text-white px-8 py-4 flex items-center justify-between border-b border-gray-700">
-    <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3">
-        <img src="{{ asset('assets/images/logo_web.png') }}" alt="SafeAsset Logo" class="h-10 w-auto">
-        <span class="font-bold text-xl">Safe<span class="font-light text-gray-300">Asset</span></span>
-    </a>
-    <div class="flex items-center space-x-6 text-sm">
-        <a href="{{ route('admin.dashboard') }}" class="text-gray-300 hover:text-white transition">Dashboard</a>
-        <a href="{{ route('admin.account-requests.index') }}" class="text-gray-300 hover:text-white transition">Pengajuan Akun</a>
-        <a href="{{ route('admin.password-resets.index') }}" class="text-gray-300 hover:text-white transition">Permintaan Reset</a>
-        <a href="{{ route('admin.users.index') }}" class="text-white border-b-2 border-[#b58360] pb-1">Daftar Akun</a>
-        <a href="{{ route('admin.audit.log') }}" class="text-gray-300 hover:text-white transition">Audit Log</a>
-        <a href="{{ route('admin.agents.index') }}" class="text-gray-300 hover:text-white transition">Kelola Agent</a>
-        <a href="{{ route('admin.seller-applications.index') }}" class="text-gray-300 hover:text-white transition">Verifikasi Seller</a>
-        <a href="{{ route('profile') }}" class="text-gray-300 hover:text-white transition">Profil Saya</a>
-        <span class="text-xs bg-[#b58360] text-white px-2 py-1 rounded uppercase tracking-wide">Admin</span>
-        @include('partials.notification-bell')
-        <form action="{{ route('logout') }}" method="POST" class="inline">
-            @csrf
-            <button type="submit" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded transition">Logout</button>
-        </form>
-    </div>
-</nav>
+@include('partials.admin-nav')
 
 <main class="max-w-7xl w-full mx-auto px-6 py-8 flex-1">
 
@@ -394,10 +373,24 @@
 
 @include('partials.delete-agent-modal', ['replacementAgents' => $replacementAgents])
 
-<footer class="bg-navy-dark text-gray-400 text-xs py-6 mt-10 border-t border-gray-700">
-    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between">
-        <p><i class="fa-solid fa-shield-alt mr-1"></i> SafeAsset Protocol — Manajemen Akun</p>
+<!-- FOOTER RESPONSIVE -->
+    <footer class="bg-[#0f172a] text-gray-400 text-xs py-6 mt-auto w-full border-t border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        
+        <!-- KIRI: Brand & Console -->
+        <p class="flex items-center">
+            <i class="fa-solid fa-shield-alt mr-2 text-gray-500 text-sm"></i>
+            <span>
+                SafeAsset Protocol 
+                @auth
+                    — {{ auth()->user()->isAdmin() ? 'Admin' : (auth()->user()->isAgent() ? 'Agent' : (auth()->user()->isSeller() ? 'Seller' : 'Buyer')) }} Console
+                @endauth
+            </span>
+        </p>
+
+        <!-- KANAN: Copyright -->
         <p>&copy; {{ date('Y') }} SafeAsset. All rights reserved.</p>
+        
     </div>
 </footer>
 

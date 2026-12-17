@@ -166,7 +166,7 @@ class Notifier
                 'LISTING_APPROVED',
                 'Listing Disetujui Agent',
                 "\"{$title}\" telah diverifikasi dan disetujui oleh agent {$agent->username}. Listing Anda kini tayang.",
-                route('properties.show', $property, false),
+                route('properties.show', ['property' => $property->id], false),
                 'success'
             ));
 
@@ -177,7 +177,7 @@ class Notifier
             'LISTING_APPROVED',
             'Listing Disetujui',
             "\"{$title}\" telah disetujui dan kini tayang.",
-            route('properties.show', $property, false),
+            route('properties.show', ['property' => $property->id], false),
             'success'
         ));
     }
