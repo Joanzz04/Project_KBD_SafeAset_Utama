@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Offer extends Model
 {
@@ -18,6 +19,7 @@ class Offer extends Model
     protected $table = 'offers';
 
     protected $fillable = [
+        'public_id',
         'property_id',
         'buyer_id',
         'offer_price',
@@ -25,6 +27,20 @@ class Offer extends Model
         'status',
         'expires_at',
     ];
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Offer $offer): void {
+            if (empty($offer->public_id)) {
+                $offer->public_id = 'OFF-' . Str::random(12);
+            }
+        });
+    }
 
     protected function casts(): array
     {

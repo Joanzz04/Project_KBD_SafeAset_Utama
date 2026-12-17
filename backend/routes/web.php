@@ -49,18 +49,17 @@ Route::middleware(['auth'])->group(function () {
     // Penawaran (buyer menawar, seller menanggapi) dan transaksi.
     Route::get('/my/offers', [OfferController::class, 'mine'])->name('offers.mine');
     Route::get('/seller/offers', [OfferController::class, 'received'])->name('offers.received');
-    Route::post('/properties/{property}/offers', [OfferController::class, 'store'])
+    Route::post('/properties/{property:public_id}/offers', [OfferController::class, 'store'])
         ->middleware('throttle:offer-create')
         ->name('offers.store');
-    Route::post('/offers/{offer}/withdraw', [OfferController::class, 'withdraw'])->name('offers.withdraw');
-    Route::post('/offers/{offer}/accept', [OfferController::class, 'accept'])->name('offers.accept');
-    Route::post('/offers/{offer}/reject', [OfferController::class, 'reject'])->name('offers.reject');
-    Route::post('/offers/{offer}/counter', [OfferController::class, 'counter'])->name('offers.counter');
-    Route::post('/offers/{offer}/accept-counter', [OfferController::class, 'acceptCounter'])->name('offers.accept-counter');
-    
+    Route::post('/offers/{offer:public_id}/withdraw', [OfferController::class, 'withdraw'])->name('offers.withdraw');
+    Route::post('/offers/{offer:public_id}/accept', [OfferController::class, 'accept'])->name('offers.accept');
+    Route::post('/offers/{offer:public_id}/reject', [OfferController::class, 'reject'])->name('offers.reject');
+    Route::post('/offers/{offer:public_id}/counter', [OfferController::class, 'counter'])->name('offers.counter');
+    Route::post('/offers/{offer:public_id}/accept-counter', [OfferController::class, 'acceptCounter'])->name('offers.accept-counter');
+
     // TAMBAHAN: Buyer menawar balik
-    Route::post('/offers/{offer}/buyer-counter', [OfferController::class, 'buyerCounter'])->name('offers.buyer-counter');
-    
+    Route::post('/offers/{offer:public_id}/buyer-counter', [OfferController::class, 'buyerCounter'])->name('offers.buyer-counter');
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
 
     // Pengajuan Seller oleh Buyer (KYC: NIK + KTP + rekening).
@@ -76,12 +75,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/properties', [PropertyController::class, 'store'])
         ->middleware('throttle:property-create')
         ->name('properties.store');
-    Route::get('/properties/{property}/certificate', [PropertyController::class, 'certificate'])
+    Route::get('/properties/{property:public_id}/certificate', [PropertyController::class, 'certificate'])
         ->name('properties.certificate');
 });
 
 // Detail properti: publik hanya untuk listing AVAILABLE.
-Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
+Route::get('/properties/{property:public_id}', [PropertyController::class, 'show'])->name('properties.show');
 
 // ==========================================
 // RUTE UNTUK AGENT
@@ -130,6 +129,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', 'throttle:s
 
     // Verifikasi listing properti.
     Route::get('properties', [PropertyController::class, 'adminIndex'])->name('properties');
-    Route::post('properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
-    Route::post('properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
+    Route::post('properties/{property:public_id}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
+    Route::post('properties/{property:public_id}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
 });

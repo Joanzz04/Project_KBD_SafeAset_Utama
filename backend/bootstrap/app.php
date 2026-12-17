@@ -30,5 +30,35 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Saat production (APP_DEBUG=false), jangan bocorkan stack trace,
+        // query SQL, atau path file kepada pengguna. Log detail ke server,
+        // tampilkan pesan umum saja.
+        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            if (config('app.debug')) {
+                return null; // biarkan Laravel menampilkan detail saat development
+            }
+
+            // Jika ini HTTP exception dengan status code spesifik, biarkan
+            // response bawaan Laravel (misal 403, 404, 419 CSRF).
+            if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                return null;
+            }
+
+            // Exception lain (500): log detail, balas pesan umum.
+            \Illuminate\Support\Facades\Log::error('Exception tak terduaga: ' . $e->getMessage(), [
+                'class' => get_class($e),
+                'trace' => $e->getTraceAsString(),
+                'url' => $request->fullUrl(),
+                'ip' => $request->ip(),
+                'user_id' => auth()->id(),
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Terjadi kesalahan sistem. Silakan coba lagi nanti.',
+                ], 500);
+            }
+
+            return response('Terjadi kesalahan sistem. Silakan coba lagi nanti.', 500);
+        });
     })->create();

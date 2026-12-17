@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Transaction extends Model
 {
@@ -16,6 +17,7 @@ class Transaction extends Model
     protected $table = 'transactions';
 
     protected $fillable = [
+        'public_id',
         'property_id',
         'buyer_id',
         'seller_id',
@@ -23,6 +25,20 @@ class Transaction extends Model
         'agreed_price',
         'status',
     ];
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Transaction $transaction): void {
+            if (empty($transaction->public_id)) {
+                $transaction->public_id = 'TXN-' . Str::random(12);
+            }
+        });
+    }
 
     protected function casts(): array
     {

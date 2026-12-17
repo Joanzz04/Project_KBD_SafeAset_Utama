@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Property extends Model
 {
     protected $table = 'properties';
 
     protected $fillable = [
+        'public_id',
         'seller_id',
         'title',
         'price',
@@ -21,6 +23,20 @@ class Property extends Model
         'agent_id',
         'status',
     ];
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Property $property): void {
+            if (empty($property->public_id)) {
+                $property->public_id = 'PROP-' . Str::random(12);
+            }
+        });
+    }
 
     protected $hidden = [
         'certificate_number_blind_index',
