@@ -64,6 +64,10 @@ class User extends Authenticatable
 
     public function hasRole($roleName): bool
     {
+        if ($this->status !== 'ACTIVE') {
+            return false;
+        }
+
         return $this->roles()
             ->where('role_name', $roleName)
             ->wherePivot('status', 'ACTIVE')
@@ -72,6 +76,10 @@ class User extends Authenticatable
 
     public function hasAnyRole(array $roleNames): bool
     {
+        if ($this->status !== 'ACTIVE') {
+            return false;
+        }
+
         return $this->roles()
             ->whereIn('role_name', $roleNames)
             ->wherePivot('status', 'ACTIVE')

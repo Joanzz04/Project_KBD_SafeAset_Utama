@@ -1,3 +1,10 @@
+Require all granted
+Options -Indexes
+
+<FilesMatch "(?i)(^\.|\.(env|sql|log|bak|ini|ya?ml|lock)$)">
+    Require all denied
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

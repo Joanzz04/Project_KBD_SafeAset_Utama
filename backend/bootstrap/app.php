@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsurePasswordChange;
 use App\Http\Middleware\EnsureRole;
@@ -16,10 +17,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->authenticateSessions();
         // Aktifkan sanitasi otomatis di semua request web
         $middleware->web(append: [
             SanitizeInput::class,
             SecurityHeaders::class,
+            EnsureActiveAccount::class,
             EnsurePasswordChange::class,
         ]);
 
@@ -30,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'nik', 'bank_account_number']);
         // Saat production (APP_DEBUG=false), jangan bocorkan stack trace,
         // query SQL, atau path file kepada pengguna. Log detail ke server,
         // tampilkan pesan umum saja.

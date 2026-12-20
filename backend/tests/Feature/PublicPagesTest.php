@@ -100,6 +100,7 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('name="certificate_file"', false);
 
         // Seller melihat form upload properti beserta pilihan agent aktif.
+        $this->flushSession();
         $this->actingAs($this->seller)
             ->get(route('invest.property'))
             ->assertOk()
@@ -259,8 +260,8 @@ class PublicPagesTest extends TestCase
     {
         $user = User::create([
             'username' => $username,
-            'email' => $username . '@example.test',
-            'email_hash' => hash('sha256', $username . '@example.test'),
+            'email' => $username.'@example.test',
+            'email_hash' => hash('sha256', $username.'@example.test'),
             'phone' => '081234567890',
             'password_hash' => bcrypt('Password!123'),
             'status' => 'ACTIVE',

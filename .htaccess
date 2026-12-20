@@ -1,0 +1,3 @@
+# Fail closed if a server accidentally exposes the project directory.
+Options -Indexes
+Require all denied

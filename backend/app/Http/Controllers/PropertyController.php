@@ -8,9 +8,11 @@ use App\Models\PropertyPhoto;
 use App\Models\UploadedFile as UploadedFileRecord;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Notifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -18,9 +20,7 @@ use Illuminate\Support\Str;
 
 class PropertyController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogger $audit) {}
 
     /**
      * Daftar listing milik SELLER yang sedang login.
@@ -38,10 +38,10 @@ class PropertyController extends Controller
             ->paginate(10);
 
         $stats = [
-            'total'     => Property::where('seller_id', $user->id)->count(),
-            'pending'   => Property::where('seller_id', $user->id)->where('status', 'PENDING_REVIEW')->count(),
+            'total' => Property::where('seller_id', $user->id)->count(),
+            'pending' => Property::where('seller_id', $user->id)->where('status', 'PENDING_REVIEW')->count(),
             'available' => Property::where('seller_id', $user->id)->where('status', 'AVAILABLE')->count(),
-            'sold'      => Property::where('seller_id', $user->id)->where('status', 'SOLD')->count(),
+            'sold' => Property::where('seller_id', $user->id)->where('status', 'SOLD')->count(),
         ];
 
         return view('properties.index', compact('properties', 'stats'));
@@ -70,47 +70,47 @@ class PropertyController extends Controller
         abort_unless($user?->isSeller(), 403, 'Halaman ini hanya untuk Seller.');
 
         $validated = $request->validate([
-            'title'              => ['required', 'string', 'max:255'],
-            'price'              => ['required', 'numeric', 'min:1', 'max:9999999999999.99'],
-            'city'               => ['required', 'string', 'max:100'],
-            'district'           => ['required', 'string', 'max:100'],
-            'full_address'       => ['required', 'string', 'max:1000'],
-            'description'        => ['nullable', 'string', 'max:5000'],
+            'title' => ['required', 'string', 'max:255'],
+            'price' => ['required', 'numeric', 'min:1', 'max:9999999999999.99'],
+            'city' => ['required', 'string', 'max:100'],
+            'district' => ['required', 'string', 'max:100'],
+            'full_address' => ['required', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', 'max:5000'],
             'certificate_number' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9.\-\/\s]+$/'],
-            'agent_id'           => ['required', 'integer'],
-            'certificate_file'   => [
+            'agent_id' => ['required', 'integer'],
+            'certificate_file' => [
                 'required',
                 'file',
                 'max:5120',
                 'mimes:pdf,jpg,jpeg,png',
                 'mimetypes:application/pdf,image/jpeg,image/png',
             ],
-            'property_photos'      => ['required', 'array', 'min:1', 'max:5'],
-            'property_photos.*'    => ['file', 'max:5120', 'mimes:jpg,jpeg,png', 'mimetypes:image/jpeg,image/png'],
+            'property_photos' => ['required', 'array', 'min:1', 'max:5'],
+            'property_photos.*' => ['file', 'max:5120', 'mimes:jpg,jpeg,png', 'mimetypes:image/jpeg,image/png'],
         ], [
-            'title.required'              => 'Judul properti wajib diisi.',
-            'title.max'                   => 'Judul maksimal 255 karakter.',
-            'price.required'              => 'Harga wajib diisi.',
-            'price.numeric'               => 'Harga harus berupa angka.',
-            'price.min'                   => 'Harga harus lebih dari 0.',
-            'city.required'               => 'Kota wajib diisi.',
-            'district.required'           => 'Kecamatan wajib diisi.',
-            'full_address.required'       => 'Alamat lengkap wajib diisi.',
+            'title.required' => 'Judul properti wajib diisi.',
+            'title.max' => 'Judul maksimal 255 karakter.',
+            'price.required' => 'Harga wajib diisi.',
+            'price.numeric' => 'Harga harus berupa angka.',
+            'price.min' => 'Harga harus lebih dari 0.',
+            'city.required' => 'Kota wajib diisi.',
+            'district.required' => 'Kecamatan wajib diisi.',
+            'full_address.required' => 'Alamat lengkap wajib diisi.',
             'certificate_number.required' => 'Nomor sertifikat wajib diisi.',
-            'agent_id.required'           => 'Pilih agent yang akan memverifikasi listing Anda.',
-            'agent_id.integer'            => 'Agent yang dipilih tidak valid.',
-            'certificate_number.regex'    => 'Nomor sertifikat hanya boleh huruf, angka, titik, garis miring, dan spasi.',
-            'certificate_file.required'   => 'File sertifikat wajib diunggah.',
-            'certificate_file.max'        => 'Ukuran file maksimal 5 MB.',
-            'certificate_file.mimes'      => 'File harus berupa PDF, JPG, JPEG, atau PNG.',
-            'certificate_file.mimetypes'  => 'Tipe file tidak dikenali. Gunakan PDF, JPG, JPEG, atau PNG.',
-            'property_photos.required'    => 'Minimal satu foto properti wajib diunggah.',
-            'property_photos.array'       => 'Data foto properti tidak valid.',
-            'property_photos.min'         => 'Minimal satu foto properti wajib diunggah.',
-            'property_photos.max'         => 'Maksimal 5 foto properti.',
-            'property_photos.*.file'      => 'Setiap item foto harus berupa file.',
-            'property_photos.*.max'       => 'Ukuran foto maksimal 5 MB per file.',
-            'property_photos.*.mimes'     => 'Foto hanya boleh berformat JPG atau PNG.',
+            'agent_id.required' => 'Pilih agent yang akan memverifikasi listing Anda.',
+            'agent_id.integer' => 'Agent yang dipilih tidak valid.',
+            'certificate_number.regex' => 'Nomor sertifikat hanya boleh huruf, angka, titik, garis miring, dan spasi.',
+            'certificate_file.required' => 'File sertifikat wajib diunggah.',
+            'certificate_file.max' => 'Ukuran file maksimal 5 MB.',
+            'certificate_file.mimes' => 'File harus berupa PDF, JPG, JPEG, atau PNG.',
+            'certificate_file.mimetypes' => 'Tipe file tidak dikenali. Gunakan PDF, JPG, JPEG, atau PNG.',
+            'property_photos.required' => 'Minimal satu foto properti wajib diunggah.',
+            'property_photos.array' => 'Data foto properti tidak valid.',
+            'property_photos.min' => 'Minimal satu foto properti wajib diunggah.',
+            'property_photos.max' => 'Maksimal 5 foto properti.',
+            'property_photos.*.file' => 'Setiap item foto harus berupa file.',
+            'property_photos.*.max' => 'Ukuran foto maksimal 5 MB per file.',
+            'property_photos.*.mimes' => 'Foto hanya boleh berformat JPG atau PNG.',
             'property_photos.*.mimetypes' => 'Tipe foto tidak dikenali. Gunakan JPG atau PNG.',
         ]);
 
@@ -136,7 +136,9 @@ class PropertyController extends Controller
         $blindIndex = hash_hmac(
             'sha256',
             $normalizedCertificate,
-            (string) config('app.key')
+            config('app.certificate_index_key')
+                ? Crypt::decryptString(config('app.certificate_index_key'))
+                : (string) config('app.key')
         );
 
         if (Property::where('certificate_number_blind_index', $blindIndex)->exists()) {
@@ -175,9 +177,9 @@ class PropertyController extends Controller
                 'full_address_encrypted'        => $validated['full_address'],
                 'description'                   => $validated['description'] ?? null,
                 'certificate_number_blind_index' => $blindIndex,
-                'certificate_file_id'           => $upload->id,
-                'agent_id'                      => $agent->id,
-                'status'                        => 'PENDING_REVIEW',
+                'certificate_file_id' => $upload->id,
+                'agent_id' => $agent->id,
+                'status' => 'PENDING_REVIEW',
             ]);
 
             foreach ($request->file('property_photos') as $photo) {
@@ -197,7 +199,7 @@ class PropertyController extends Controller
 
                 PropertyPhoto::create([
                     'property_id' => $property->id,
-                    'file_id'     => $photoUpload->id,
+                    'file_id' => $photoUpload->id,
                 ]);
             }
 
@@ -217,7 +219,7 @@ class PropertyController extends Controller
 
             Log::error('Listing properti gagal disimpan', [
                 'user_id' => $user->id,
-                'error'   => $e->getMessage(),
+                'error' => $e->getMessage(),
             ]);
 
             return back()->withErrors([
@@ -232,7 +234,7 @@ class PropertyController extends Controller
 
             Log::error('Listing properti gagal disimpan', [
                 'user_id' => $user->id,
-                'error'   => $e->getMessage(),
+                'error' => $e->getMessage(),
             ]);
 
             return back()->withErrors([
@@ -242,14 +244,14 @@ class PropertyController extends Controller
 
         $this->audit->log('PROPERTY_SUBMITTED', null, $user->id, null, null, [
             'property_id' => $property->id,
-            'status'      => 'PENDING_REVIEW',
-            'title'       => $property->title,
-            'price'       => $property->price,
-            'city'        => $property->city,
-            'district'    => $property->district,
+            'status' => 'PENDING_REVIEW',
+            'title' => $property->title,
+            'price' => $property->price,
+            'city' => $property->city,
+            'district' => $property->district,
         ], $request->ip());
 
-        app(\App\Services\Notifier::class)->listingSubmitted($property);
+        app(Notifier::class)->listingSubmitted($property);
 
         return redirect()->route('properties.index')->with(
             'success',
@@ -263,11 +265,11 @@ class PropertyController extends Controller
     public function catalog(Request $request)
     {
         $filters = [
-            'q'           => trim((string) $request->query('q', '')),
-            'location'    => trim((string) $request->query('location', '')),
-            'city'        => trim((string) $request->query('city', '')),
+            'q' => trim((string) $request->query('q', '')),
+            'location' => trim((string) $request->query('location', '')),
+            'city' => trim((string) $request->query('city', '')),
             'price_range' => (string) $request->query('price_range', ''),
-            'sort'        => (string) $request->query('sort', 'latest'),
+            'sort' => (string) $request->query('sort', 'latest'),
         ];
 
         if (! DB::getSchemaBuilder()->hasTable('properties')) {
@@ -280,7 +282,7 @@ class PropertyController extends Controller
         $query = Property::available()->with('seller');
 
         if ($filters['q'] !== '') {
-            $like = '%' . addcslashes($filters['q'], '%_\\') . '%';
+            $like = '%'.addcslashes($filters['q'], '%_\\').'%';
             $query->where(function ($sub) use ($like) {
                 $sub->where('title', 'like', $like)
                     ->orWhere('description', 'like', $like)
@@ -290,7 +292,7 @@ class PropertyController extends Controller
         }
 
         if ($filters['location'] !== '') {
-            $locLike = '%' . addcslashes($filters['location'], '%_\\') . '%';
+            $locLike = '%'.addcslashes($filters['location'], '%_\\').'%';
             $query->where(function ($sub) use ($locLike) {
                 $sub->where('city', 'like', $locLike)
                     ->orWhere('district', 'like', $locLike);
@@ -303,16 +305,16 @@ class PropertyController extends Controller
 
         match ($filters['price_range']) {
             'under_500m' => $query->where('price', '<', 500000000),
-            '500m_1b'    => $query->whereBetween('price', [500000000, 1000000000]),
-            '1b_3b'      => $query->whereBetween('price', [1000000000, 3000000000]),
-            'above_3b'   => $query->where('price', '>', 3000000000),
-            default      => null,
+            '500m_1b' => $query->whereBetween('price', [500000000, 1000000000]),
+            '1b_3b' => $query->whereBetween('price', [1000000000, 3000000000]),
+            'above_3b' => $query->where('price', '>', 3000000000),
+            default => null,
         };
 
         match ($filters['sort']) {
-            'price_asc'  => $query->orderBy('price', 'asc')->latest('id'),
+            'price_asc' => $query->orderBy('price', 'asc')->latest('id'),
             'price_desc' => $query->orderBy('price', 'desc')->latest('id'),
-            default      => $query->latest('id'),
+            default => $query->latest('id'),
         };
 
         $properties = $query->paginate(9)->withQueryString();
@@ -378,5 +380,4 @@ class PropertyController extends Controller
 
         return Storage::disk('local')->download($file->file_path, $file->file_name);
     }
-
 }

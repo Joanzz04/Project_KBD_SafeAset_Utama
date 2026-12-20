@@ -12,15 +12,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogger $audit) {}
 
     // 1. Tampilkan Halaman Home
     public function home(Request $request)
@@ -79,8 +75,8 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'login' => 'required|string',
-            'password' => 'required|string',
+            'login' => 'required|string|max:255',
+            'password' => 'required|string|max:1024',
         ]);
 
         // Buat hash SHA-256 dari input login (jika user memasukkan email)
@@ -105,14 +101,14 @@ class AuthController extends Controller
                 $request->ip()
             );
 
-            return back()->withErrors(['login' => $invalidMessage])->withInput();
+            return back()->withErrors(['login' => $invalidMessage])->withInput($request->only('login'));
         }
 
         if ($user->lockout_until && Carbon::now()->isBefore($user->lockout_until)) {
             $menit = Carbon::now()->diffInMinutes($user->lockout_until) + 1;
 
             $this->audit->log('LOGIN_BLOCKED_LOCKOUT', null, $user->id, null, null, [
-                'lockout_until'     => $user->lockout_until,
+                'lockout_until' => $user->lockout_until,
                 'remaining_minutes' => $menit,
             ], $request->ip());
 
@@ -149,11 +145,11 @@ class AuthController extends Controller
                     : 'Pendaftaran akun Anda sedang ditinjau admin. Coba lagi setelah disetujui.';
 
                 $this->audit->log('LOGIN_BLOCKED_PENDING_APPROVAL', null, $user->id, null, null, [
-                    'status'      => 'PENDING_EMAIL',
+                    'status' => 'PENDING_EMAIL',
                     'role_status' => $roleStatus,
                 ], $request->ip());
 
-                return back()->withErrors(['login' => $message])->withInput();
+                return back()->withErrors(['login' => $message])->withInput($request->only('login'));
             }
 
             $previousAttempts = $user->failed_login_attempts;
@@ -170,7 +166,7 @@ class AuthController extends Controller
                 'failed_login_attempts' => $previousAttempts,
             ], [
                 'failed_login_attempts' => 0,
-                'username'              => $user->username,
+                'username' => $user->username,
             ], $request->ip());
 
             if ($user->must_change_password) {
@@ -201,13 +197,13 @@ class AuthController extends Controller
 
         $this->audit->log('LOGIN_FAILED', null, $user->id, null, [
             'failed_login_attempts' => $percobaan - 1,
-            'lockout_until'         => null,
+            'lockout_until' => null,
         ], [
             'failed_login_attempts' => $percobaan,
-            'lockout_until'         => $lockoutUntil,
+            'lockout_until' => $lockoutUntil,
         ], $request->ip());
 
-        return back()->withErrors(['login' => $invalidMessage])->withInput();
+        return back()->withErrors(['login' => $invalidMessage])->withInput($request->only('login'));
     }
 
     // 4. Proses Daftar Akun Baru
@@ -220,6 +216,7 @@ class AuthController extends Controller
             'password' => [
                 'required',
                 'string',
+                'max:1024',
                 'confirmed',
                 Password::min(8)
                     ->mixedCase()
@@ -240,7 +237,7 @@ class AuthController extends Controller
         $emailHash = hash('sha256', $email);
 
         if (User::where('email_hash', $emailHash)->exists()) {
-            return back()->withErrors(['email' => 'Alamat email ini sudah terdaftar.'])->withInput();
+            return back()->withErrors(['email' => 'Alamat email ini sudah terdaftar.'])->withInput($request->only('username', 'email', 'phone'));
         }
 
         DB::beginTransaction();
@@ -251,7 +248,7 @@ class AuthController extends Controller
                 'email_hash' => $emailHash,
                 'phone' => $validated['phone'],
                 'password_hash' => Hash::make($request->password),
-                'status'        => 'PENDING_EMAIL',
+                'status' => 'PENDING_EMAIL',
             ]);
 
             $roleBuyer = Role::where('role_name', 'BUYER')->first();
@@ -268,9 +265,9 @@ class AuthController extends Controller
 
             $this->audit->log('REGISTER', null, $user->id, 'BUYER', null, [
                 'username' => $user->username,
-                'email'    => strtolower(trim($request->email)),
-                'role'     => 'BUYER',
-                'status'   => 'PENDING_APPROVAL',
+                'email' => strtolower(trim($request->email)),
+                'role' => 'BUYER',
+                'status' => 'PENDING_APPROVAL',
             ], $request->ip());
 
             return redirect()->route('auth.form')->with(
@@ -283,7 +280,7 @@ class AuthController extends Controller
 
             return back()->withErrors([
                 'register' => 'Terjadi kesalahan saat mendaftar. Silakan coba lagi.',
-            ])->withInput();
+            ])->withInput($request->only('username', 'email', 'phone'));
         }
     }
 
@@ -306,7 +303,7 @@ class AuthController extends Controller
     // 6. Tampilkan Halaman Profil Pengguna
     public function profile()
     {
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = Auth::user();
 
         // Hanya role yang berstatus ACTIVE
@@ -331,11 +328,11 @@ class AuthController extends Controller
         // Sandi sementara (must_change_password) tidak perlu verifikasi sandi lama:
         // pengguna baru saja memakainya untuk login dan wajib menggantinya.
         $rules = [
-            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
+            'password' => ['required', 'string', 'max:1024', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
         ];
 
         if (! $user->must_change_password) {
-            $rules['current_password'] = ['required', 'string'];
+            $rules['current_password'] = ['required', 'string', 'max:1024'];
         }
 
         $request->validate($rules, [
@@ -357,6 +354,14 @@ class AuthController extends Controller
             'password_hash' => Hash::make($request->password),
             'must_change_password' => false,
         ]);
+
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        }
+        $request->session()->regenerate(true);
 
         $this->audit->log('PASSWORD_CHANGED', null, $user->id, null, null, [
             'must_change_password' => false,

@@ -219,20 +219,20 @@ class AdminDeleteAgentTest extends TestCase
     private function createUserWithRole(string $username, string $email, string $roleName): User
     {
         $user = User::create([
-            'username'             => $username,
-            'email'                => $email,
-            'email_hash'           => hash('sha256', strtolower($email)),
-            'phone'                => '081234567890',
-            'password_hash'        => Hash::make('Password!123'),
-            'status'               => 'ACTIVE',
+            'username' => $username,
+            'email' => $email,
+            'email_hash' => hash('sha256', strtolower($email)),
+            'phone' => '081234567890',
+            'password_hash' => Hash::make('Password!123'),
+            'status' => 'ACTIVE',
             'must_change_password' => false,
         ]);
 
         $roleId = Role::where('role_name', $roleName)->value('id');
         DB::table('user_roles')->insert([
-            'user_id'    => $user->id,
-            'role_id'    => $roleId,
-            'status'     => 'ACTIVE',
+            'user_id' => $user->id,
+            'role_id' => $roleId,
+            'status' => 'ACTIVE',
             'created_at' => now(),
         ]);
 
@@ -259,6 +259,7 @@ class AdminDeleteAgentTest extends TestCase
     public function test_non_admin_cannot_delete_agent_account(): void
     {
         foreach ([$this->buyer, $this->seller, $this->agentB] as $nonAdmin) {
+            $this->flushSession();
             $this->actingAs($nonAdmin)
                 ->delete(route('admin.agents.destroy', $this->agentA), [
                     'delete_reason' => 'Tidak lagi bekerja di perusahaan.',
@@ -272,11 +273,11 @@ class AdminDeleteAgentTest extends TestCase
     public function test_admin_can_permanently_delete_clean_agent_from_kelola_agent(): void
     {
         DB::table('sessions')->insert([
-            'id'            => 'sess-agent-a',
-            'user_id'       => $this->agentA->id,
-            'ip_address'    => '127.0.0.1',
-            'user_agent'    => 'PHPUnit',
-            'payload'       => 'test',
+            'id' => 'sess-agent-a',
+            'user_id' => $this->agentA->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => 'test',
             'last_activity' => time(),
         ]);
 
@@ -303,19 +304,19 @@ class AdminDeleteAgentTest extends TestCase
     {
         AuditLog::create([
             'transaction_id' => null,
-            'actor_id'       => $this->agentA->id,
-            'actor_role'     => 'AGENT',
-            'action_name'    => 'LOGIN_SUCCESS',
-            'ip_address'     => '127.0.0.1',
-            'created_at'     => now(),
+            'actor_id' => $this->agentA->id,
+            'actor_role' => 'AGENT',
+            'action_name' => 'LOGIN_SUCCESS',
+            'ip_address' => '127.0.0.1',
+            'created_at' => now(),
         ]);
 
         DB::table('sessions')->insert([
-            'id'            => 'sess-agent-a-hist',
-            'user_id'       => $this->agentA->id,
-            'ip_address'    => '127.0.0.1',
-            'user_agent'    => 'PHPUnit',
-            'payload'       => 'test',
+            'id' => 'sess-agent-a-hist',
+            'user_id' => $this->agentA->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => 'test',
             'last_activity' => time(),
         ]);
 
@@ -329,13 +330,13 @@ class AdminDeleteAgentTest extends TestCase
         $response->assertSessionHas('success');
 
         $this->assertDatabaseHas('users', [
-            'id'     => $this->agentA->id,
+            'id' => $this->agentA->id,
             'status' => 'SUSPENDED',
         ]);
 
         $this->assertDatabaseHas('user_roles', [
             'user_id' => $this->agentA->id,
-            'status'  => 'REVOKED',
+            'status' => 'REVOKED',
         ]);
 
         $this->assertDatabaseMissing('sessions', ['user_id' => $this->agentA->id]);
@@ -352,6 +353,7 @@ class AdminDeleteAgentTest extends TestCase
             ->assertOk()
             ->assertDontSee($this->agentA->username);
 
+        $this->flushSession();
         $this->actingAs($this->seller)
             ->get(route('properties.create'))
             ->assertOk()
@@ -359,6 +361,7 @@ class AdminDeleteAgentTest extends TestCase
             ->assertSee($this->agentB->username);
 
         // Tidak dapat login maupun mengakses dashboard agent.
+        $this->flushSession();
         $this->actingAs($this->agentA)
             ->get(route('agent.dashboard'))
             ->assertStatus(403);
@@ -367,26 +370,26 @@ class AdminDeleteAgentTest extends TestCase
     public function test_deleting_agent_with_active_workload_requires_replacement_and_reassigns(): void
     {
         $property = Property::create([
-            'seller_id'                      => $this->seller->id,
-            'title'                          => 'Rumah Antrean Validasi',
-            'price'                          => 750000000,
-            'city'                           => 'Bandung',
-            'district'                       => 'Coblong',
-            'full_address_encrypted'         => 'Jl. Dago No. 10',
-            'description'                    => 'Properti contoh',
+            'seller_id' => $this->seller->id,
+            'title' => 'Rumah Antrean Validasi',
+            'price' => 750000000,
+            'city' => 'Bandung',
+            'district' => 'Coblong',
+            'full_address_encrypted' => 'Jl. Dago No. 10',
+            'description' => 'Properti contoh',
             'certificate_number_blind_index' => hash('sha256', 'CERT-AGENT-A'),
-            'certificate_file_id'            => $this->certFile->id,
-            'agent_id'                       => $this->agentA->id,
-            'status'                         => 'PENDING_REVIEW',
+            'certificate_file_id' => $this->certFile->id,
+            'agent_id' => $this->agentA->id,
+            'status' => 'PENDING_REVIEW',
         ]);
 
         $transaction = Transaction::create([
-            'property_id'  => $property->id,
-            'buyer_id'     => $this->buyer->id,
-            'seller_id'    => $this->seller->id,
-            'agent_id'     => $this->agentA->id,
+            'property_id' => $property->id,
+            'buyer_id' => $this->buyer->id,
+            'seller_id' => $this->seller->id,
+            'agent_id' => $this->agentA->id,
             'agreed_price' => 740000000,
-            'status'       => Transaction::STATUS_AWAITING_ESCROW,
+            'status' => Transaction::STATUS_AWAITING_ESCROW,
         ]);
 
         // Tanpa replacement_agent_id harus ditolak.
@@ -404,7 +407,7 @@ class AdminDeleteAgentTest extends TestCase
         $okResponse = $this->actingAs($this->admin)
             ->from(route('admin.agents.index'))
             ->delete(route('admin.agents.destroy', $this->agentA), [
-                'delete_reason'        => 'Agent keluar dari perusahaan dan tugas dialihkan.',
+                'delete_reason' => 'Agent keluar dari perusahaan dan tugas dialihkan.',
                 'replacement_agent_id' => $this->agentB->id,
             ]);
 
@@ -412,12 +415,12 @@ class AdminDeleteAgentTest extends TestCase
         $okResponse->assertSessionHas('success');
 
         $this->assertDatabaseHas('properties', [
-            'id'       => $property->id,
+            'id' => $property->id,
             'agent_id' => $this->agentB->id,
         ]);
 
         $this->assertDatabaseHas('transactions', [
-            'id'       => $transaction->id,
+            'id' => $transaction->id,
             'agent_id' => $this->agentB->id,
         ]);
 
@@ -428,76 +431,76 @@ class AdminDeleteAgentTest extends TestCase
 
         $this->assertDatabaseHas('notifications', [
             'notifiable_type' => User::class,
-            'notifiable_id'   => $this->agentB->id,
+            'notifiable_id' => $this->agentB->id,
         ]);
     }
 
     public function test_deleting_agent_with_active_workload_and_completed_history_reassigns_and_deactivates(): void
     {
         $pendingProperty = Property::create([
-            'seller_id'                      => $this->seller->id,
-            'title'                          => 'Rumah Antrean Baru',
-            'price'                          => 650000000,
-            'city'                           => 'Surabaya',
-            'district'                       => 'Gubeng',
-            'full_address_encrypted'         => 'Jl. Gubeng No. 5',
-            'description'                    => 'Properti menunggu validasi',
+            'seller_id' => $this->seller->id,
+            'title' => 'Rumah Antrean Baru',
+            'price' => 650000000,
+            'city' => 'Surabaya',
+            'district' => 'Gubeng',
+            'full_address_encrypted' => 'Jl. Gubeng No. 5',
+            'description' => 'Properti menunggu validasi',
             'certificate_number_blind_index' => hash('sha256', 'CERT-PENDING-2'),
-            'certificate_file_id'            => $this->certFile->id,
-            'agent_id'                       => $this->agentA->id,
-            'status'                         => 'PENDING_REVIEW',
+            'certificate_file_id' => $this->certFile->id,
+            'agent_id' => $this->agentA->id,
+            'status' => 'PENDING_REVIEW',
         ]);
 
         $soldProperty = Property::create([
-            'seller_id'                      => $this->seller->id,
-            'title'                          => 'Rumah Sudah Terjual',
-            'price'                          => 500000000,
-            'city'                           => 'Jakarta',
-            'district'                       => 'Tebet',
-            'full_address_encrypted'         => 'Jl. Tebet No. 2',
-            'description'                    => 'Properti selesai',
+            'seller_id' => $this->seller->id,
+            'title' => 'Rumah Sudah Terjual',
+            'price' => 500000000,
+            'city' => 'Jakarta',
+            'district' => 'Tebet',
+            'full_address_encrypted' => 'Jl. Tebet No. 2',
+            'description' => 'Properti selesai',
             'certificate_number_blind_index' => hash('sha256', 'CERT-SOLD-2'),
-            'certificate_file_id'            => $this->certFile->id,
-            'agent_id'                       => $this->agentA->id,
-            'status'                         => 'SOLD',
+            'certificate_file_id' => $this->certFile->id,
+            'agent_id' => $this->agentA->id,
+            'status' => 'SOLD',
         ]);
 
         $completedTrx = Transaction::create([
-            'property_id'  => $soldProperty->id,
-            'buyer_id'     => $this->buyer->id,
-            'seller_id'    => $this->seller->id,
-            'agent_id'     => $this->agentA->id,
+            'property_id' => $soldProperty->id,
+            'buyer_id' => $this->buyer->id,
+            'seller_id' => $this->seller->id,
+            'agent_id' => $this->agentA->id,
             'agreed_price' => 500000000,
-            'status'       => Transaction::STATUS_COMPLETED,
+            'status' => Transaction::STATUS_COMPLETED,
         ]);
 
         $this->actingAs($this->admin)
             ->from(route('admin.agents.index'))
             ->delete(route('admin.agents.destroy', $this->agentA), [
-                'delete_reason'        => 'Agent resign setelah menangani transaksi sebelumnya.',
+                'delete_reason' => 'Agent resign setelah menangani transaksi sebelumnya.',
                 'replacement_agent_id' => $this->agentB->id,
             ])
             ->assertRedirect(route('admin.agents.index'))
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('properties', [
-            'id'       => $pendingProperty->id,
+            'id' => $pendingProperty->id,
             'agent_id' => $this->agentB->id,
         ]);
 
         $this->assertDatabaseHas('transactions', [
-            'id'       => $completedTrx->id,
+            'id' => $completedTrx->id,
             'agent_id' => $this->agentA->id,
         ]);
 
         $this->assertDatabaseHas('users', [
-            'id'     => $this->agentA->id,
+            'id' => $this->agentA->id,
             'status' => 'SUSPENDED',
         ]);
 
         $this->assertDatabaseHas('user_roles', [
             'user_id' => $this->agentA->id,
-            'status'  => 'REVOKED',
+            'status' => 'REVOKED',
         ]);
     }
 

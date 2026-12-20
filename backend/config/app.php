@@ -99,6 +99,8 @@ return [
 
     'key' => env('APP_KEY'),
 
+    'certificate_index_key' => env('CERTIFICATE_INDEX_KEY'),
+
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', ''))
